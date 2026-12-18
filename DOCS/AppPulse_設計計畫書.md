@@ -1,8 +1,8 @@
 # AppPulse 設計計畫書:CATS 全平台問題回報 / 功能需求中心
 
 **建立日期:** 2026-12-18 14:16
-**最後更新:** 2026-12-18 14:40
-**版本:** v0.1(草案,待 Benny 核可)
+**最後更新:** 2026-12-18 15:45
+**版本:** v0.2(Benny 2026-12-18 核可)
 **專案:** AppPulse(`fttp0165/AppPulse`)
 **對應問題:** Q-20261218-1416(做一個 App,讓 CATS 上每個 App 的「問題回報」都連到這裡,記錄使用者對各 Web App 的問題與功能需求;前端 HTML + Bootstrap,後端 FastAPI)
 **產出日期時間:** 2026-12-18 14:40 (UTC+8)
@@ -210,7 +210,7 @@ audit_log            誰在何時對哪筆做了什麼(狀態、指派、刪除)
 
 | 期 | 內容 | 驗收 | 估時(Claude 寫程式 + Benny 驗收) |
 |---|---|---|---|
-| **M0 骨架** | repo 結構、FastAPI hello、Dockerfile、compose、PG、Alembic、CI(pytest + lint)、vendored Bootstrap / Quill | CI 綠;`docker compose up` 後 `/feedback/healthz` 回 200 | 1 天 |
+| **M0 骨架** ✅ 2026-12-18 完成(`DOCS/dev-logs/2026-12-18_M0_專案骨架.md`;docker build 由 CI 驗) | repo 結構、FastAPI hello、Dockerfile、compose、PG、Alembic、CI(pytest + lint)、vendored Bootstrap / Quill | CI 綠;`docker compose up` 後 `/feedback/healthz` 回 200 | 1 天 |
 | **M1 回報人** | SSO 登入、新增回報(含 `?app=`)、我送出的回報、單筆頁 + 留言、附件 | 截圖頁面的功能全部可用(本機假 IdP) | 2–3 天 |
 | **M2 處理人** | 處理人清單 / 篩選、改狀態、回覆、內部備註、新回覆徽章、管理員維護 App 與處理人 | 處理人只看得到自己的 App(反向測試) | 2 天 |
 | **M3 上線** | portal 建 client、cats-edge、gateway 路由、冒煙、首頁頁尾連結改指向 `/feedback/` | 依《新App接入SSO指南》步驟 2–8 | 1 天 + 低峰窗口 |
@@ -243,4 +243,5 @@ audit_log            誰在何時對哪筆做了什麼(狀態、指派、刪除)
 
 | 版本 | 日期 | 修改人 | 摘要 |
 |---|---|---|---|
+| v0.2 | 2026-12-18 | Benny + Claude | Benny 核可(Q-20261218-1416);§8 M0 標記完成 |
 | v0.1 | 2026-12-18 | Benny + Claude | 初版草案(Q-20261218-1416):定位、權限、流程、FastAPI + Bootstrap 架構、資料模型、接入方式、安全、分期、四題採建議值 |

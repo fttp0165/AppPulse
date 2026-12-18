@@ -1,0 +1,36 @@
+# CI:push / PR 必跑(憲法 CI 紅線:紅燈照設計改回,不得改測試放水)
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      # 與正式環境同一大版本(資料庫版本紅線:PostgreSQL 15)
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_DB: apppulse_test
+          POSTGRES_USER: apppulse
+          POSTGRES_PASSWORD: ci-only-password
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U apppulse -d apppulse_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      APPPULSE_TEST_DATABASE_URL: postgresql+psycopg://apppulse:ci-only-password@localhost:5432/apppulse_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements-dev.txt
+      - run: ruff check .
+      - run: ruff format --check .
+      # 資料庫測試在 CI 一定要跑:CI 上缺 URL 時 conftest 直接報錯,不會靜默跳過
+      - run: pytest -q -rs
+      - run: docker build -t apppulse-web:ci .

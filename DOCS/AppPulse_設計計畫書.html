@@ -43,8 +43,8 @@ ul, ol { padding-left:1.5rem; }
 <main>
 <h1>AppPulse 設計計畫書:CATS 全平台問題回報 / 功能需求中心</h1>
 <p><strong>建立日期:</strong> 2026-12-18 14:16
-<strong>最後更新:</strong> 2026-12-18 14:40
-<strong>版本:</strong> v0.1(草案,待 Benny 核可)
+<strong>最後更新:</strong> 2026-12-18 15:45
+<strong>版本:</strong> v0.2(Benny 2026-12-18 核可)
 <strong>專案:</strong> AppPulse(<code>fttp0165/AppPulse</code>)
 <strong>對應問題:</strong> Q-20261218-1416(做一個 App,讓 CATS 上每個 App 的「問題回報」都連到這裡,記錄使用者對各 Web App 的問題與功能需求;前端 HTML + Bootstrap,後端 FastAPI)
 <strong>產出日期時間:</strong> 2026-12-18 14:40 (UTC+8)
@@ -444,7 +444,7 @@ audit_log            誰在何時對哪筆做了什麼(狀態、指派、刪除)
 </thead>
 <tbody>
 <tr>
-<td><strong>M0 骨架</strong></td>
+<td><strong>M0 骨架</strong> ✅ 2026-12-18 完成(<code>DOCS/dev-logs/2026-12-18_M0_專案骨架.md</code>;docker build 由 CI 驗)</td>
 <td>repo 結構、FastAPI hello、Dockerfile、compose、PG、Alembic、CI(pytest + lint)、vendored Bootstrap / Quill</td>
 <td>CI 綠;<code>docker compose up</code> 後 <code>/feedback/healthz</code> 回 200</td>
 <td>1 天</td>
@@ -534,6 +534,12 @@ audit_log            誰在何時對哪筆做了什麼(狀態、指派、刪除)
 </tr>
 </thead>
 <tbody>
+<tr>
+<td>v0.2</td>
+<td>2026-12-18</td>
+<td>Benny + Claude</td>
+<td>Benny 核可(Q-20261218-1416);§8 M0 標記完成</td>
+</tr>
 <tr>
 <td>v0.1</td>
 <td>2026-12-18</td>

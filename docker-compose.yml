@@ -1,0 +1,58 @@
+# AppPulse 部署(VM cats-platform,部署目錄 /opt/apppulse)
+#
+# 網路(設計計畫書 §4):
+#   apppulse-web 上 cats-edge(讓 portal-gateway 以 apppulse-web:8000 連進來)+ 內部網路
+#   apppulse-pg  只在 apppulse-internal(internal: true,不通外網),不曝 port
+# 🔴 任何服務都不得加 ports:只有 gateway 對外(容器紅線)。
+
+services:
+  apppulse-web:
+    image: apppulse-web:${APPPULSE_VERSION}
+    build: .
+    container_name: apppulse-web
+    restart: unless-stopped
+    environment:
+      APPPULSE_DATABASE_URL: postgresql+psycopg://apppulse:${APPPULSE_DB_PASSWORD}@apppulse-pg:5432/apppulse
+      APPPULSE_BASE_PATH: /feedback
+      APPPULSE_TRUSTED_PROXIES: ${APPPULSE_TRUSTED_PROXIES}
+    expose:
+      - "8000"
+    depends_on:
+      apppulse-pg:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/feedback/healthz', timeout=4).status == 200 else 1)"]
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+    networks:
+      - cats-edge
+      - apppulse-internal
+
+  apppulse-pg:
+    image: postgres:15.15-alpine
+    container_name: apppulse-pg
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: apppulse
+      POSTGRES_USER: apppulse
+      POSTGRES_PASSWORD: ${APPPULSE_DB_PASSWORD}
+    volumes:
+      - apppulse-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U apppulse -d apppulse"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - apppulse-internal
+
+volumes:
+  apppulse-pgdata:
+
+networks:
+  cats-edge:
+    external: true
+  apppulse-internal:
+    internal: true
