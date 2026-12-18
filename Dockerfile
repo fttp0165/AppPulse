@@ -8,7 +8,9 @@ RUN python -m venv /venv && /venv/bin/pip install --no-cache-dir -r requirements
 # 第二段:只帶 venv 與程式碼,以非 root 身分執行
 FROM python:3.13-slim
 ENV PATH="/venv/bin:$PATH" PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
-RUN useradd --system --uid 10001 --home /app apppulse
+RUN useradd --system --uid 10001 --home /app apppulse \
+ && mkdir -p /data/uploads && chown apppulse:apppulse /data/uploads
+# ↑ 具名 volume 第一次掛上時會沿用映像裡這個目錄的擁有者,非 root 才寫得進去
 WORKDIR /app
 COPY --from=build /venv /venv
 COPY app ./app

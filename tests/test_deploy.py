@@ -79,3 +79,13 @@ def test_env_example_covers_settings():
 def test_env_file_is_gitignored():
     ignored = (ROOT / ".gitignore").read_text().splitlines()
     assert ".env" in ignored
+
+
+def test_dev_login_never_enabled_in_compose():
+    env = SERVICES["apppulse-web"]["environment"]
+    assert "APPPULSE_DEV_LOGIN" not in env
+
+
+def test_uploads_on_named_volume():
+    assert "apppulse-uploads:/data/uploads" in SERVICES["apppulse-web"]["volumes"]
+    assert "apppulse-uploads" in COMPOSE["volumes"]

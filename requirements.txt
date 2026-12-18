@@ -7,3 +7,7 @@ sqlalchemy==2.1.10
 alembic==1.20.1
 psycopg[binary]==3.3.10
 pydantic-settings==2.16.4
+authlib==1.9.12
+nh3==0.3.8
+python-multipart==0.0.36
+httpx==0.29.0

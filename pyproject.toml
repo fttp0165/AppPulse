@@ -9,8 +9,12 @@ target-version = "py312"
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "S"]
-# S101:測試用 assert 是正常的。
-per-file-ignores = { "tests/*" = ["S101"] }
+# 測試:assert 是正常的(S101);假的 client secret 不是祕密(S106)。
+per-file-ignores = { "tests/*" = ["S101", "S106"] }
+
+[tool.ruff.lint.flake8-bugbear]
+# FastAPI 的依賴宣告就是寫在預設值裡,不是 B008 擔心的「預設值只算一次」問題
+extend-immutable-calls = ["fastapi.Depends", "fastapi.File", "fastapi.Form", "fastapi.Query"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

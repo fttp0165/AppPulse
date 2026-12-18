@@ -1,2 +1,5 @@
 /* AppPulse 自己的樣式。Bootstrap 本體不改(vendored,sha256 釘住),要調整寫在這裡。 */
 body { font-family: "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif; }
+#editor { min-height: 14rem; }
+.attachment-thumb { max-width: 12rem; max-height: 8rem; object-fit: contain; display: block; }
+.rendered-body { font-size: 1rem; }

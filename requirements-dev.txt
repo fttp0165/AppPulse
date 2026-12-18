@@ -1,6 +1,5 @@
 # 開發 / CI 相依
 -r requirements.txt
 pytest==9.2.0
-httpx==0.29.0
 ruff==0.17.8
 pyyaml==6.0.5

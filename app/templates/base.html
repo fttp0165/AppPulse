@@ -10,9 +10,26 @@
   {% block head %}{% endblock %}
 </head>
 <body class="bg-body-tertiary">
+  <header class="border-bottom bg-white">
+    <div class="container-xl d-flex align-items-center py-2 gap-3">
+      <a class="fw-bold text-decoration-none" href="{{ base }}/">AppPulse 問題回報</a>
+      {% if dev_login %}<span class="badge text-bg-danger">開發模式</span>{% endif %}
+      <div class="ms-auto d-flex align-items-center gap-3 small">
+        <a href="{{ base }}/help">使用教學</a>
+        {% if user %}
+        <span class="text-secondary">{{ user.name }}{% if user.is_admin %}(管理員){% endif %}</span>
+        <form method="post" action="{{ base }}/oidc/logout" class="m-0">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token(request) }}">
+          <button class="btn btn-sm btn-outline-secondary">登出</button>
+        </form>
+        {% endif %}
+      </div>
+    </div>
+  </header>
   <main class="container-xl py-4">
     {% block content %}{% endblock %}
   </main>
   <footer class="container-xl pb-4 text-secondary small">AppPulse v{{ version }}</footer>
+  {% block scripts %}{% endblock %}
 </body>
 </html>

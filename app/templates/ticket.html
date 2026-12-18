@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}{{ t.code }} {{ t.title }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ base }}/static/vendor/quill/quill.snow.css">{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb">
+  <ol class="breadcrumb small">
+    <li class="breadcrumb-item"><a href="{{ base }}/">問題回報 / 功能需求</a></li>
+    <li class="breadcrumb-item active" aria-current="page">{{ t.code }}</li>
+  </ol>
+</nav>
+{% if created %}<div class="alert alert-success">已送出,編號 <strong>{{ t.code }}</strong>。有回覆時會在「我送出的回報」看到「新回覆」。</div>{% endif %}
+
+<div class="card shadow-sm mb-4"><div class="card-body p-4">
+  <div class="d-flex flex-wrap gap-2 align-items-center mb-2">
+    <span class="font-monospace text-secondary">{{ t.code }}</span>
+    <span class="badge text-bg-{{ STATUS_BADGES[t.status] }}">{{ STATUS_LABELS[t.status] }}</span>
+    <span class="badge text-bg-light border">{{ t.app.name_zh }}</span>
+    <span class="badge text-bg-light border">{{ KIND_LABELS[t.kind] }}</span>
+  </div>
+  <h1 class="h4">{{ t.title }}</h1>
+  <p class="small text-secondary">{{ t.reporter_name }} · {{ t.created_at | tw }}</p>
+  {# body_html 寫入時已消毒(app/sanitize.py),這裡才能用 safe #}
+  <div class="ql-snow"><div class="ql-editor p-0 rendered-body">{{ t.body_html | safe }}</div></div>
+  {% if t.status_reason %}<div class="alert alert-secondary mt-3 mb-0">處理說明:{{ t.status_reason }}</div>{% endif %}
+  {% if t.attachments %}
+  <h2 class="h6 mt-4">附件</h2>
+  <ul class="list-unstyled d-flex flex-wrap gap-3">
+    {% for a in t.attachments %}
+    <li>
+      <a href="{{ base }}/attachments/{{ a.id }}" target="_blank" rel="noopener">
+        {% if a.mime.startswith('image/') %}<img src="{{ base }}/attachments/{{ a.id }}" alt="{{ a.filename }}" class="attachment-thumb border rounded">{% endif %}
+        <div class="small">{{ a.filename }}({{ (a.size / 1024) | round(0) | int }} KB)</div>
+      </a>
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  {% if t.source_url %}<p class="small text-secondary mt-3 mb-0">來源頁面:<a href="{{ t.source_url }}" rel="noopener noreferrer">{{ t.source_url }}</a></p>{% endif %}
+</div></div>
+
+<h2 class="h5" id="messages">對話</h2>
+{% for m in messages %}
+  {% if m.kind == 'status' %}
+  <p class="small text-secondary ms-2">— {{ m.author_name }} · {{ m.created_at | tw }}:{{ m.body_html | safe }}</p>
+  {% else %}
+  <div class="card mb-2 {% if m.author_sub != t.reporter_sub %}border-primary-subtle{% endif %}"><div class="card-body py-2">
+    <div class="small text-secondary mb-1">{{ m.author_name }}{% if m.author_sub != t.reporter_sub %}(處理人){% endif %} · {{ m.created_at | tw }}{% if m.is_internal %} · <span class="badge text-bg-warning">內部備註</span>{% endif %}</div>
+    <div>{{ m.body_html | safe }}</div>
+  </div></div>
+  {% endif %}
+{% else %}
+<p class="text-secondary">還沒有對話。</p>
+{% endfor %}
+
+<form method="post" action="{{ base }}/t/{{ t.code }}/messages" class="mt-3">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token(request) }}">
+  {% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+  <label class="form-label" for="body">留言</label>
+  <textarea class="form-control mb-2" id="body" name="body" rows="3" maxlength="5000" required>{{ body or '' }}</textarea>
+  <button class="btn btn-primary">送出留言</button>
+</form>
+{% endblock %}

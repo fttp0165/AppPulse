@@ -1,14 +1,14 @@
 # AppPulse · CATS 全平台問題回報 / 功能需求中心
 
 **建立日期:** 2026-12-18 14:19
-**最後更新:** 2026-12-18 14:36
-**版本:** v0.2
+**最後更新:** 2026-12-18 15:55
+**版本:** v0.3
 **對應問題:** Q-20261218-1416
 
 CATS 上每個 App 的「問題回報」都連到這裡(`catsapp.sporton.com.tw/feedback/`),
 集中記錄使用者對各 Web App 的問題回報與功能需求,並由各 App 處理人回覆。
 
-**目前狀態:** 🔨 M0 骨架完成(佔位首頁 + healthz),尚未部署。
+**目前狀態:** 🔨 M1 完成(登入、新增回報、我送出的回報、單筆頁與留言、附件),尚未部署;真 Keycloak 待 M3 接上。
 
 ## 本機開發
 
@@ -24,7 +24,11 @@ APPPULSE_TEST_DATABASE_URL=postgresql+psycopg://使用者@127.0.0.1:5432/可丟�
 APPPULSE_DATABASE_URL=postgresql+psycopg://使用者@127.0.0.1:5432/apppulse .venv/bin/alembic upgrade head && .venv/bin/uvicorn app.main:app --reload
 ```
 
-開 `http://127.0.0.1:8000/feedback/`。
+開 `http://127.0.0.1:8000/feedback/`。沒有 Keycloak 時用開發用假登入(🔴 只限本機):
+
+```bash
+APPPULSE_DEV_LOGIN=true APPPULSE_COOKIE_SECURE=false APPPULSE_UPLOAD_DIR=./uploads APPPULSE_DATABASE_URL=postgresql+psycopg://使用者@127.0.0.1:5432/apppulse .venv/bin/uvicorn app.main:app --reload
+```
 
 - 設計計畫書:[`DOCS/AppPulse_設計計畫書.md`](DOCS/AppPulse_設計計畫書.md)(HTML 版同名 `.html`)
 - 架構圖:[`DOCS/AppPulse_架構圖.svg`](DOCS/AppPulse_架構圖.svg)
@@ -34,5 +38,6 @@ APPPULSE_DATABASE_URL=postgresql+psycopg://使用者@127.0.0.1:5432/apppulse .ve
 
 | 版本 | 日期 | 修改人 | 摘要 |
 |---|---|---|---|
+| v0.3 | 2026-12-18 | Benny + Claude | M1 完成、補開發用登入指令(Q-20261218-1416) |
 | v0.2 | 2026-12-18 | Benny + Claude | M0 骨架完成、補本機開發指令(Q-20261218-1416) |
 | v0.1 | 2026-12-18 | Benny + Claude | 初版(Q-20261218-1416) |

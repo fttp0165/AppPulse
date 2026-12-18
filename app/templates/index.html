@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% block head %}<link rel="stylesheet" href="{{ base }}/static/vendor/quill/quill.snow.css">{% endblock %}
 {% block content %}
 <nav aria-label="breadcrumb">
   <ol class="breadcrumb small">
@@ -7,7 +8,90 @@
   </ol>
 </nav>
 <h1 class="h3 mb-4">問題回報 / 功能需求 <small class="text-secondary fs-6">(Feedback)</small></h1>
-<div class="alert alert-info">
-  建置中(M0 骨架)。回報表單與「我送出的回報」將在下一版(M1)提供。
+
+<div class="row g-4">
+  <div class="col-lg-5">
+    <div class="card shadow-sm"><div class="card-body p-4">
+      {% if errors %}
+      <div class="alert alert-danger" role="alert">
+        <ul class="mb-0">{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul>
+      </div>
+      {% endif %}
+      <form id="report-form" method="post" action="{{ base }}/tickets" enctype="multipart/form-data">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token(request) }}">
+        <input type="hidden" name="source_url" value="{{ form.source_url }}">
+        <input type="hidden" name="body_html" id="body_html" value="{{ form.body_html }}">
+
+        <label class="form-label" for="app">系統</label>
+        <select class="form-select mb-3" id="app" name="app" required>
+          <option value="" {% if not form.app %}selected{% endif %}>請選擇…</option>
+          {% for a in apps %}
+          <option value="{{ a.slug }}" {% if form.app == a.slug %}selected{% endif %}>{{ a.name_zh }}</option>
+          {% endfor %}
+        </select>
+
+        <label class="form-label" for="kind">類型</label>
+        <select class="form-select mb-3" id="kind" name="kind">
+          {% for k, label in KIND_LABELS.items() %}
+          <option value="{{ k }}" {% if form.kind == k %}selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+
+        <label class="form-label" for="title">標題</label>
+        <input class="form-control mb-3" id="title" name="title" maxlength="100" required
+               value="{{ form.title }}" placeholder="一句話描述,例如「搜尋結果的關注鈕點了沒反應」">
+
+        <label class="form-label" for="editor">詳細說明</label>
+        <div id="editor" class="mb-3 bg-white"></div>
+        <noscript><div class="alert alert-warning">詳細說明的編輯器需要 JavaScript。</div></noscript>
+
+        <label class="form-label" for="files">截圖 / 附件 <span class="text-secondary small">(png、jpg、pdf,每個 ≤ 5 MB,最多 5 個;可在說明欄直接貼上截圖)</span></label>
+        <input class="form-control mb-1" type="file" id="files" name="files" multiple accept=".png,.jpg,.jpeg,.pdf">
+        <ul id="file-list" class="small text-secondary mb-3"></ul>
+
+        {% if form.source_url %}
+        <p class="small text-secondary">來源頁面:{{ form.source_url }}</p>
+        {% endif %}
+        <button class="btn btn-primary px-4">送出</button>
+      </form>
+    </div></div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="card shadow-sm"><div class="card-body p-4">
+      <h2 class="h5 mb-3">我送出的回報</h2>
+      {% if rows %}
+      <div class="table-responsive">
+        <table class="table table-hover align-middle small mb-0">
+          <thead class="table-light">
+            <tr><th>編號</th><th>日期</th><th>系統</th><th>類型</th><th>標題</th><th>狀態</th></tr>
+          </thead>
+          <tbody>
+          {% for r in rows %}
+            <tr>
+              <td class="text-nowrap"><a href="{{ base }}/t/{{ r.ticket.code }}" class="font-monospace">{{ r.ticket.code }}</a></td>
+              <td class="text-nowrap">{{ r.ticket.created_at | tw("%Y/%m/%d") }}</td>
+              <td>{{ r.ticket.app.name_zh }}</td>
+              <td class="text-nowrap">{{ KIND_LABELS[r.ticket.kind] }}</td>
+              <td>
+                <a href="{{ base }}/t/{{ r.ticket.code }}" class="text-body">{{ r.ticket.title }}</a>
+                {% if r.has_new_reply %}<span class="badge text-bg-danger">新回覆</span>{% endif %}
+                <span class="badge text-bg-light border">對話 {{ r.comment_count }}</span>
+              </td>
+              <td class="text-nowrap"><span class="badge text-bg-{{ STATUS_BADGES[r.ticket.status] }}">{{ STATUS_LABELS[r.ticket.status] }}</span></td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% else %}
+      <p class="text-secondary mb-0">還沒有送出過回報。</p>
+      {% endif %}
+    </div></div>
+  </div>
 </div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ base }}/static/vendor/quill/quill.js"></script>
+<script src="{{ base }}/static/js/report-form.js"></script>
 {% endblock %}

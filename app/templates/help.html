@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}使用教學{% endblock %}
+{% block content %}
+<h1 class="h3 mb-4">使用教學</h1>
+<div class="card shadow-sm"><div class="card-body p-4">
+  <ol class="mb-0">
+    <li class="mb-2">在任一 CATS 系統點「問題回報」,會帶你到這裡,並自動選好是哪個系統。</li>
+    <li class="mb-2">選類型:<strong>問題回報</strong>(東西壞了、和預期不同)或<strong>功能需求</strong>(希望新增或改變)。</li>
+    <li class="mb-2">標題用一句話說是什麼;詳細說明寫「做了什麼、預期什麼、實際發生什麼」。</li>
+    <li class="mb-2">有截圖最好:在說明欄直接貼上(Ctrl+V)或用「截圖 / 附件」選檔。</li>
+    <li class="mb-2">送出後在右邊「我送出的回報」追蹤;處理人回覆時會出現紅色「新回覆」。</li>
+    <li>點進單筆可以補充說明。已完成或不處理的回報,你再留言就會重新開啟。</li>
+  </ol>
+</div></div>
+<a class="btn btn-outline-secondary mt-3" href="{{ base }}/">回問題回報</a>
+{% endblock %}

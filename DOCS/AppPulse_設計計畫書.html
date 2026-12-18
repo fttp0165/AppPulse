@@ -43,11 +43,11 @@ ul, ol { padding-left:1.5rem; }
 <main>
 <h1>AppPulse 設計計畫書:CATS 全平台問題回報 / 功能需求中心</h1>
 <p><strong>建立日期:</strong> 2026-12-18 14:16
-<strong>最後更新:</strong> 2026-12-18 14:36
-<strong>版本:</strong> v0.2(Benny 2026-12-18 核可)
+<strong>最後更新:</strong> 2026-12-18 15:55
+<strong>版本:</strong> v0.3
 <strong>專案:</strong> AppPulse(<code>fttp0165/AppPulse</code>)
 <strong>對應問題:</strong> Q-20261218-1416(做一個 App,讓 CATS 上每個 App 的「問題回報」都連到這裡,記錄使用者對各 Web App 的問題與功能需求;前端 HTML + Bootstrap,後端 FastAPI)
-<strong>產出日期時間:</strong> 2026-12-18 14:36 (UTC+8)(v0.1 初版約 14:19 產出)
+<strong>產出日期時間:</strong> 2026-12-18 15:55 (UTC+8)(v0.1 初版約 14:19 產出)
 <strong>性質:</strong> what / why / how 合一的設計計畫書;核可後再拆開發計畫(任務表)與規格書</p>
 <hr />
 <h2>0. 一句話</h2>
@@ -450,7 +450,7 @@ audit_log            誰在何時對哪筆做了什麼(狀態、指派、刪除)
 <td>1 天</td>
 </tr>
 <tr>
-<td><strong>M1 回報人</strong></td>
+<td><strong>M1 回報人</strong> ✅ 2026-12-18 完成(<code>DOCS/dev-logs/2026-12-18_M1_回報人功能.md</code>;真 Keycloak 待 M3 冒煙)</td>
 <td>SSO 登入、新增回報(含 <code>?app=</code>)、我送出的回報、單筆頁 + 留言、附件</td>
 <td>截圖頁面的功能全部可用(本機假 IdP)</td>
 <td>2–3 天</td>
@@ -513,10 +513,36 @@ audit_log            誰在何時對哪筆做了什麼(狀態、指派、刪除)
 </tr>
 </tbody>
 </table></div>
+<p><strong>🔴 待 Benny 決定(屬契約偏離,不採預設值代決):</strong></p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>編號</th>
+<th>題目</th>
+<th>建議</th>
+<th>理由</th>
+<th>期限</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Q-20261218-1416-5</td>
+<td>登入即可回報、不需開通?(偏離契約 §4 第 3 條「首登零角色 → 待開通頁」)</td>
+<td><strong>核可偏離</strong>:任何登入者都能回報;只能看自己的回報</td>
+<td>回報入口要是還得先開通,使用者遇到問題時就回報不了;cats-inbox 首登授 <code>reader</code> 是經核可的先例(DI-2)</td>
+<td>M3 申請 client 前</td>
+</tr>
+</tbody>
+</table></div>
 <hr />
 <h2>10. portal 側要配合的事(M3 才動,現在不動)</h2>
 <ol>
-<li><code>idp/bootstrap/client-apppulse.sh</code>:confidential client <code>apppulse</code>,redirect <code>/feedback/auth/callback</code>。</li>
+<li><code>idp/bootstrap/client-apppulse.sh</code>:confidential client <code>apppulse</code>。以下三個值<strong>都沒有結尾斜線</strong>,逐字登記:</li>
+<li>redirect URI:<code>https://catsapp.sporton.com.tw/feedback/oidc/callback</code></li>
+<li>post logout:<code>https://catsapp.sporton.com.tw/feedback/logged-out</code></li>
+<li>front-channel logout:<code>https://catsapp.sporton.com.tw/feedback/oidc/frontchannel-logout</code>(<code>session.required=true</code>)</li>
+<li>mapper:<code>groups</code>(判斷管理員)、<code>name_zh</code>(中文姓名)</li>
+<li>session 形態聲明(契約 §10.2):<strong>伺服器 session</strong>(cookie 只放 session id)</li>
 <li>Keycloak 群組 <code>/svc/apppulse-admin</code>。</li>
 <li>gateway <code>location /feedback/</code>(不剝前綴、30M、低峰 <code>ops/gateway-apply.sh</code>)。</li>
 <li>首頁頁尾「問題回報請洽系統管理員」→ 連到 <code>/feedback/</code>。</li>
@@ -534,6 +560,12 @@ audit_log            誰在何時對哪筆做了什麼(狀態、指派、刪除)
 </tr>
 </thead>
 <tbody>
+<tr>
+<td>v0.3</td>
+<td>2026-12-18</td>
+<td>Benny + Claude</td>
+<td>§8 M1 標記完成;§9 新增待決題 Q-20261218-1416-5(登入即可回報 = 契約偏離);§10 補上要登記的三個網址與 mapper(Q-20261218-1416)</td>
+</tr>
 <tr>
 <td>v0.2</td>
 <td>2026-12-18</td>

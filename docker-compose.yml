@@ -15,6 +15,19 @@ services:
       APPPULSE_DATABASE_URL: postgresql+psycopg://apppulse:${APPPULSE_DB_PASSWORD}@apppulse-pg:5432/apppulse
       APPPULSE_BASE_PATH: /feedback
       APPPULSE_TRUSTED_PROXIES: ${APPPULSE_TRUSTED_PROXIES}
+      APPPULSE_PUBLIC_URL: ${APPPULSE_PUBLIC_URL}
+      APPPULSE_OIDC_ISSUER: ${APPPULSE_OIDC_ISSUER}
+      APPPULSE_OIDC_INTERNAL_BASE: ${APPPULSE_OIDC_INTERNAL_BASE}
+      APPPULSE_OIDC_CLIENT_ID: ${APPPULSE_OIDC_CLIENT_ID}
+      APPPULSE_OIDC_CLIENT_SECRET: ${APPPULSE_OIDC_CLIENT_SECRET}
+      APPPULSE_ADMIN_GROUP: ${APPPULSE_ADMIN_GROUP}
+      APPPULSE_UPLOAD_DIR: /data/uploads
+      APPPULSE_SESSION_HOURS: "10"
+      APPPULSE_COOKIE_SECURE: "true"
+      # 🔴 不傳 APPPULSE_DEV_LOGIN:假登入在正式環境不存在(tests/test_deploy.py 檢查)
+    volumes:
+      # 附件。備份時與 apppulse-pgdata 一起備(資料庫只存中繼資料)
+      - apppulse-uploads:/data/uploads
     expose:
       - "8000"
     depends_on:
@@ -50,6 +63,7 @@ services:
 
 volumes:
   apppulse-pgdata:
+  apppulse-uploads:
 
 networks:
   cats-edge:
