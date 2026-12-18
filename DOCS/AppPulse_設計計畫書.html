@@ -1,0 +1,547 @@
+<!doctype html>
+<html lang="zh-Hant" data-bs-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AppPulse 設計計畫書:CATS 全平台問題回報 / 功能需求中心</title>
+<style>
+:root { --fg:#1a1a1a; --muted:#5b6570; --line:#d8dee4; --bg:#ffffff;
+        --code-bg:#f5f7f9; --accent:#0b5fff; --quote-bg:#fbfbf6; }
+* { box-sizing:border-box; }
+body { margin:0; padding:2.5rem 1.25rem 6rem; background:var(--bg); color:var(--fg);
+       font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,-apple-system,sans-serif;
+       line-height:1.75; }
+main { max-width:52rem; margin:0 auto; }
+h1,h2,h3,h4 { line-height:1.35; margin:2.2rem 0 .8rem; font-weight:700; }
+h1 { font-size:1.9rem; border-bottom:2px solid var(--line); padding-bottom:.5rem; margin-top:0; }
+h2 { font-size:1.4rem; border-bottom:1px solid var(--line); padding-bottom:.35rem; }
+h3 { font-size:1.15rem; }
+h4 { font-size:1rem; color:var(--muted); }
+p, li { font-size:.98rem; }
+a { color:var(--accent); }
+hr { border:0; border-top:1px solid var(--line); margin:2rem 0; }
+code { background:var(--code-bg); padding:.15em .4em; border-radius:4px;
+       font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace; font-size:.88em; }
+pre { background:var(--code-bg); border:1px solid var(--line); border-radius:6px;
+      padding:.9rem 1rem; overflow-x:auto; }
+pre code { background:none; padding:0; font-size:.85rem; line-height:1.6; }
+blockquote { margin:1.2rem 0; padding:.7rem 1rem; background:var(--quote-bg);
+             border-left:4px solid var(--line); color:#3a3a3a; }
+blockquote p:first-child { margin-top:0; }
+blockquote p:last-child { margin-bottom:0; }
+/* 寬表格自己捲,頁面本體不得橫向捲動 */
+.table-wrap { overflow-x:auto; margin:1.2rem 0; }
+table { border-collapse:collapse; width:100%; font-size:.92rem; }
+th, td { border:1px solid var(--line); padding:.5rem .7rem; text-align:left; vertical-align:top; }
+th { background:#f0f3f6; font-weight:700; }
+tr:nth-child(even) td { background:#fafbfc; }
+ul, ol { padding-left:1.5rem; }
+</style>
+<style>figure svg{max-width:100%;height:auto}</style>
+</head>
+<body>
+<main>
+<h1>AppPulse 設計計畫書:CATS 全平台問題回報 / 功能需求中心</h1>
+<p><strong>建立日期:</strong> 2026-12-18 14:16
+<strong>最後更新:</strong> 2026-12-18 14:40
+<strong>版本:</strong> v0.1(草案,待 Benny 核可)
+<strong>專案:</strong> AppPulse(<code>fttp0165/AppPulse</code>)
+<strong>對應問題:</strong> Q-20261218-1416(做一個 App,讓 CATS 上每個 App 的「問題回報」都連到這裡,記錄使用者對各 Web App 的問題與功能需求;前端 HTML + Bootstrap,後端 FastAPI)
+<strong>產出日期時間:</strong> 2026-12-18 14:40 (UTC+8)
+<strong>性質:</strong> what / why / how 合一的設計計畫書;核可後再拆開發計畫(任務表)與規格書</p>
+<hr />
+<h2>0. 一句話</h2>
+<p><strong>一個獨立 App,掛在 <code>catsapp.sporton.com.tw/feedback/</code>。各 App 的「問題回報」連結只要帶上 <code>?app=自己的代號</code>,使用者就會進到同一個頁面回報;各 App 的負責人在同一個後台處理、回覆。</strong></p>
+<hr />
+<h2>1. 為什麼要做</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>現況</th>
+<th>問題</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>入口首頁頁尾寫「問題回報請洽系統管理員」</td>
+<td>沒有紀錄,口頭或私訊,事後查不到</td>
+</tr>
+<tr>
+<td>sporton-core 自己有一套問題回報(<code>FB-000043</code> 那頁)</td>
+<td>只收 sporton-core 的回報;其他 10 個 App 各自沒有或各做一套</td>
+</tr>
+<tr>
+<td>每個新 App 都要重做「表單 + 我的回報 + 對話 + 管理後台」</td>
+<td>重複工,且使用者在每個系統看到的回報方式都不一樣</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>目標:</strong></p>
+<ol>
+<li>使用者<strong>一個地方</strong>看自己對所有系統的回報與回覆。</li>
+<li>各 App 負責人<strong>只看到自己 App 的回報</strong>,能改狀態、回覆。</li>
+<li>新 App 接入<strong>只要加一個連結</strong>,不用寫任何後端程式。</li>
+</ol>
+<p><strong>不做(第一版):</strong> 工單排程 / 指派工時 / SLA、對外部客戶開放、取代 sporton-core 現有那套(見 §9 決定 3)。</p>
+<hr />
+<h2>2. 使用者與權限</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>角色</th>
+<th>誰</th>
+<th>能做什麼</th>
+<th>從哪裡來</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>回報人</strong></td>
+<td>任何已登入 CATS 的人</td>
+<td>新增回報、看<strong>自己</strong>的回報、在自己的回報裡留言、上傳截圖</td>
+<td>Keycloak 登入即有(不需開通)</td>
+</tr>
+<tr>
+<td><strong>App 處理人</strong></td>
+<td>各 App 的負責人</td>
+<td>看<strong>被指派的 App</strong> 的全部回報;改狀態、回覆、內部備註</td>
+<td>AppPulse 後台由管理員指定(存 <code>sub</code>)</td>
+</tr>
+<tr>
+<td><strong>AppPulse 管理員</strong></td>
+<td>平台管理員</td>
+<td>看全部;管理 App 清單與處理人</td>
+<td>Keycloak 群組 <code>/svc/apppulse-admin</code></td>
+</tr>
+</tbody>
+</table></div>
+<p>🔴 <strong>授權只看當次登入的 <code>sub</code> 與本地角色表,不看姓名、email</strong>(憲法 Keycloak/OIDC 紅線第一條)。
+姓名、email 可存作顯示與通知用(契約 §4.2,v1.36 起平台內互通)。</p>
+<hr />
+<h2>3. 使用者流程</h2>
+<pre><code> 任一 App 頁面                         AppPulse (/feedback/)
+ ─────────────                         ─────────────────────
+ [問題回報] 連結 ──────────────────→  /feedback/new?app=rfwo&amp;from=&lt;目前網址&gt;
+                                         │ 未登入 → Keycloak SSO(多半已登入,無感)
+                                         ▼
+                                       左:回報表單(系統已預選 rfwo、來源網址自動帶入)
+                                       右:我送出的回報(全部系統,可篩選)
+                                         │ 送出
+                                         ▼
+                                       FB-000044 建立 ─→ 通知該 App 處理人(站內信,M3)
+                                                           │
+ 回報人收到「新回覆」徽章 ←───────────── 處理人回覆 / 改狀態 ◀┘
+</code></pre>
+<h3>3.1 頁面清單</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>路徑</th>
+<th>頁面</th>
+<th>對應截圖</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>/feedback/</code></td>
+<td>首頁 = 新增回報(左)+ 我送出的回報(右)</td>
+<td>截圖整頁</td>
+</tr>
+<tr>
+<td><code>/feedback/new?app=…&amp;from=…</code></td>
+<td>同上,系統欄位預選、來源網址帶入</td>
+<td>—</td>
+</tr>
+<tr>
+<td><code>/feedback/t/FB-000044</code></td>
+<td>單筆回報:內容、附件、對話串</td>
+<td>截圖的「▶ 展開」</td>
+</tr>
+<tr>
+<td><code>/feedback/manage/</code></td>
+<td>處理人:我負責的 App 的回報清單(篩選系統 / 類型 / 狀態)</td>
+<td>新增</td>
+</tr>
+<tr>
+<td><code>/feedback/admin/apps</code></td>
+<td>管理員:App 清單、處理人</td>
+<td>新增</td>
+</tr>
+<tr>
+<td><code>/feedback/help</code></td>
+<td>使用教學</td>
+<td>截圖右上「使用教學」</td>
+</tr>
+</tbody>
+</table></div>
+<h3>3.2 表單欄位(沿用截圖,加兩欄)</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>欄位</th>
+<th>必填</th>
+<th>說明</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>系統</strong></td>
+<td>✅</td>
+<td><strong>新增</strong>。下拉,由 <code>?app=</code> 預選;從首頁直接進來時要自己選</td>
+</tr>
+<tr>
+<td>類型</td>
+<td>✅</td>
+<td>問題回報 / 功能需求</td>
+</tr>
+<tr>
+<td>標題</td>
+<td>✅</td>
+<td>一句話,≤ 100 字</td>
+</tr>
+<tr>
+<td>詳細說明</td>
+<td>✅</td>
+<td>富文字(粗體、斜體、底線、顏色、清單、對齊)—— 伺服器端消毒後才存</td>
+</tr>
+<tr>
+<td>截圖 / 附件</td>
+<td>—</td>
+<td><strong>新增</strong>。png / jpg / pdf,單檔 ≤ 5 MB、最多 5 個;可直接貼上截圖</td>
+</tr>
+<tr>
+<td>來源網址、瀏覽器</td>
+<td>自動</td>
+<td>不顯示為輸入欄,由 <code>from=</code> 與 User-Agent 帶入,給處理人重現用</td>
+</tr>
+</tbody>
+</table></div>
+<h3>3.3 狀態</h3>
+<p><code>新回報</code> → <code>處理中</code> → <code>已完成</code>;任一階段可轉 <code>不處理</code>(須填理由)。回報人在 <code>已完成</code> / <code>不處理</code> 後再留言 → 自動回到 <code>處理中</code>。</p>
+<hr />
+<h2>4. 架構</h2>
+<figure><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 430" width="760" height="430" font-family="Noto Sans TC, Microsoft JhengHei, sans-serif" font-size="13">
+  <title>AppPulse 架構圖(v0.1,2026-12-18,Q-20261218-1416)</title>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5b6570"/></marker>
+  </defs>
+  <rect width="760" height="430" fill="#ffffff"/>
+  <text x="20" y="28" font-size="16" font-weight="700" fill="#1a1a1a">AppPulse 架構(catsapp.sporton.com.tw/feedback/)</text>
+
+  <!-- browser -->
+  <rect x="20" y="60" width="170" height="70" rx="8" fill="#eef4ff" stroke="#0b5fff"/>
+  <text x="105" y="90" text-anchor="middle" fill="#1a1a1a" font-weight="700">使用者瀏覽器</text>
+  <text x="105" y="110" text-anchor="middle" fill="#5b6570">各 App 的「問題回報」連結</text>
+
+  <!-- gateway -->
+  <rect x="260" y="60" width="200" height="70" rx="8" fill="#f5f7f9" stroke="#5b6570"/>
+  <text x="360" y="90" text-anchor="middle" fill="#1a1a1a" font-weight="700">portal-gateway</text>
+  <text x="360" y="110" text-anchor="middle" fill="#5b6570">location /feedback/(不剝前綴)</text>
+  <line x1="190" y1="95" x2="258" y2="95" stroke="#5b6570" stroke-width="1.5" marker-end="url(#a)"/>
+  <text x="224" y="86" text-anchor="middle" fill="#5b6570" font-size="11">HTTPS</text>
+
+  <!-- cats-edge band -->
+  <rect x="240" y="46" width="500" height="214" rx="8" fill="none" stroke="#9aa5b1" stroke-dasharray="5 4"/>
+  <text x="728" y="64" text-anchor="end" fill="#5b6570" font-size="11">cats-edge 網路</text>
+
+  <rect x="260" y="180" width="200" height="66" rx="8" fill="#e9f7ef" stroke="#1e8e3e"/>
+  <text x="360" y="207" text-anchor="middle" fill="#1a1a1a" font-weight="700">apppulse-web</text>
+  <text x="360" y="227" text-anchor="middle" fill="#5b6570">FastAPI + Jinja2 + Bootstrap 5</text>
+  <line x1="360" y1="130" x2="360" y2="178" stroke="#5b6570" stroke-width="1.5" marker-end="url(#a)"/>
+
+  <rect x="530" y="180" width="190" height="66" rx="8" fill="#fff8e6" stroke="#b07d00"/>
+  <text x="625" y="207" text-anchor="middle" fill="#1a1a1a" font-weight="700">Keycloak (/auth/)</text>
+  <text x="625" y="227" text-anchor="middle" fill="#5b6570">OIDC · RS256 · JWKS</text>
+  <line x1="460" y1="205" x2="528" y2="205" stroke="#5b6570" stroke-width="1.5" marker-end="url(#a)"/>
+  <text x="494" y="197" text-anchor="middle" fill="#5b6570" font-size="11">SSO</text>
+
+  <!-- internal -->
+  <rect x="240" y="285" width="260" height="120" rx="8" fill="none" stroke="#9aa5b1" stroke-dasharray="5 4"/>
+  <text x="252" y="397" fill="#5b6570" font-size="11">apppulse-internal(不上 cats-edge、不曝 port)</text>
+  <rect x="260" y="315" width="200" height="66" rx="8" fill="#f3eefc" stroke="#6b3fb3"/>
+  <text x="360" y="342" text-anchor="middle" fill="#1a1a1a" font-weight="700">apppulse-pg</text>
+  <text x="360" y="362" text-anchor="middle" fill="#5b6570">PostgreSQL 15 · 附件 volume</text>
+  <line x1="360" y1="246" x2="360" y2="313" stroke="#5b6570" stroke-width="1.5" marker-end="url(#a)"/>
+
+  <rect x="530" y="315" width="190" height="66" rx="8" fill="#ffffff" stroke="#9aa5b1" stroke-dasharray="3 3"/>
+  <text x="625" y="342" text-anchor="middle" fill="#1a1a1a" font-weight="700">cats-inbox(M4)</text>
+  <text x="625" y="362" text-anchor="middle" fill="#5b6570">推送 API:通知處理人 / 回報人</text>
+  <path d="M460,235 C500,260 540,290 600,313" fill="none" stroke="#9aa5b1" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#a)"/>
+</svg>
+</figure>
+<pre><code> 瀏覽器 ──HTTPS──→ portal-gateway (location /feedback/,不剝前綴)
+                      │  cats-edge 網路
+                      ▼
+                 apppulse-web (FastAPI + Uvicorn, :8000)
+                      │  apppulse-internal 網路(不上 cats-edge、不曝 port)
+                      ▼
+                 apppulse-pg (PostgreSQL 15)        附件:volume /data/uploads
+
+ apppulse-web ──OIDC──→ Keycloak (/auth/)
+ apppulse-web ──S2S──→ cats-inbox 推送 API(M3,憑證待立案)
+</code></pre>
+<h3>4.1 技術選型</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>層</th>
+<th>選擇</th>
+<th>理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>後端</td>
+<td><strong>FastAPI</strong> + Uvicorn</td>
+<td>Benny 指定(Q-20261218-1416)</td>
+</tr>
+<tr>
+<td>頁面</td>
+<td><strong>伺服器端渲染 Jinja2 模板</strong>,不做 SPA</td>
+<td>表單 + 清單為主,不需要前端建置工具;CSRF 用表單 token 直接處理</td>
+</tr>
+<tr>
+<td>前端樣式</td>
+<td><strong>Bootstrap 5.3</strong>,vendored 進 repo、<strong>零外部 CDN</strong></td>
+<td>Benny 指定;沿用 portal《Bootstrap5導入計畫》§1.1 五條(附 LICENSE + sha256、<code>data-bs-theme="light"</code>)</td>
+</tr>
+<tr>
+<td>富文字編輯器</td>
+<td><strong>Quill 2</strong>(vendored)</td>
+<td>輕量、工具列與截圖一致;輸出 HTML</td>
+</tr>
+<tr>
+<td>HTML 消毒</td>
+<td><strong>nh3</strong>(白名單標籤 / 屬性)</td>
+<td>憲法:使用者 HTML 輸出前必須消毒;在<strong>寫入時</strong>消毒,不信任前端</td>
+</tr>
+<tr>
+<td>資料庫</td>
+<td><strong>PostgreSQL 15</strong> + SQLAlchemy 2 + Alembic</td>
+<td>憲法資料庫版本紅線;migration 可回滾</td>
+</tr>
+<tr>
+<td>SSO</td>
+<td><strong>Authlib</strong>(OIDC Authorization Code + PKCE,confidential client)</td>
+<td>RS256 + JWKS 驗簽;±30 秒時鐘容忍</td>
+</tr>
+<tr>
+<td>Session</td>
+<td><strong>伺服器端 session</strong>(存 PG,cookie 只放隨機 id)</td>
+<td>🔴 token 不得落地到瀏覽器;Starlette 內建的 SessionMiddleware 是簽章 cookie,會把內容放在瀏覽器,不用</td>
+</tr>
+<tr>
+<td>容器</td>
+<td>二段 Dockerfile,prebuilt image</td>
+<td>容器紅線:禁 <code>build: .</code> 邊跑邊編譯</td>
+</tr>
+</tbody>
+</table></div>
+<h3>4.2 掛載與 gateway</h3>
+<ul>
+<li>子路徑 <strong><code>/feedback/</code></strong>,<strong>不剝前綴</strong>(FastAPI 設 <code>root_path="/feedback"</code>,所有連結與靜態檔都帶前綴;與 <code>/inbox/</code>、<code>/rfwo/</code> 同型)。</li>
+<li>上傳上限 <code>client_max_body_size 30M</code>(5 檔 × 5 MB + 表單)。</li>
+<li>容器名 <code>apppulse-web</code>(不叫 <code>web</code>,避免和 PLM 撞名 —— rf-workorder T64 的教訓)。</li>
+</ul>
+<hr />
+<h2>5. 資料模型</h2>
+<pre><code>apps                 系統清單(由管理員維護,首批照憲法系統清單建)
+  slug PK            'rfwo'、'core'、'plm'…(= 掛載路徑去斜線)
+  name_zh            '工作委託單'
+  base_path          '/rfwo/'(驗 from= 用)
+  is_active
+
+app_handlers         誰負責哪個 App
+  app_slug FK, user_sub, created_by_sub, created_at
+
+tickets              回報
+  id                 自增
+  code               'FB-000001'(全平台流水號,唯一)
+  app_slug FK, kind ('bug'|'feature'), title, body_html(已消毒)
+  status ('new'|'in_progress'|'done'|'wontfix'), status_reason
+  reporter_sub, reporter_name, reporter_email(顯示 / 通知用快取)
+  source_url, user_agent
+  created_at, updated_at
+
+ticket_messages      對話串(回報人與處理人的留言、狀態變更紀錄)
+  ticket_id FK, author_sub, author_name, body_html, is_internal(內部備註,回報人看不到)
+  created_at
+
+attachments          附件(檔案在 volume,DB 只存中繼資料)
+  ticket_id FK, message_id FK nullable, filename, mime, size, sha256, storage_key
+
+ticket_reads         「新回覆」徽章:每人每筆最後讀到哪
+  ticket_id FK, user_sub, last_read_at
+
+audit_log            誰在何時對哪筆做了什麼(狀態、指派、刪除)
+</code></pre>
+<p>截圖上的「對話 N」= <code>ticket_messages</code> 中非內部備註的筆數;「新回覆」= 有晚於 <code>ticket_reads.last_read_at</code> 的他人留言。</p>
+<hr />
+<h2>6. 各 App 怎麼接(接入成本)</h2>
+<h3>6.1 必做:一個連結</h3>
+<pre><code class="language-html">&lt;a href=&quot;/feedback/new?app=rfwo&quot;&gt;問題回報&lt;/a&gt;
+</code></pre>
+<ul>
+<li><code>app=</code> 填自己的代號(§5 <code>apps.slug</code>)。</li>
+<li>來源網址<strong>不必自己帶</strong>:AppPulse 讀 <code>Referer</code>;App 想精確帶可加 <code>&amp;from=</code> + 目前網址(URL 編碼)。</li>
+<li>🔴 <code>from=</code> 只接受 <code>catsapp.sporton.com.tw</code> 底下、且路徑在該 App <code>base_path</code> 內的網址,其他值丟掉 —— 防止被當成開放轉址或塞惡意連結給處理人點。</li>
+</ul>
+<h3>6.2 選做(M4):浮動「回報」鈕</h3>
+<p>比照 cats-inbox 的浮動窗(portal 對齊指南 §8),提供一段可貼的片段,右下角一顆「回報」鈕。
+第一版不做:連結就夠用,浮動鈕要每個 App 調 CSP,成本高。</p>
+<h3>6.3 不做:API 寫入</h3>
+<p>第一版不開放 App 以程式寫入回報(要 S2S 憑證,契約 §11)。有需求再立案。</p>
+<hr />
+<h2>7. 安全</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>項目</th>
+<th>做法</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>XSS</td>
+<td>富文字寫入時以 nh3 白名單消毒;模板一律自動跳脫;CSP <code>default-src 'self'</code></td>
+</tr>
+<tr>
+<td>CSRF</td>
+<td>所有 POST 帶表單 token(雙重提交 + SameSite=Lax cookie)</td>
+</tr>
+<tr>
+<td>SQL</td>
+<td>一律 SQLAlchemy ORM / 參數化查詢</td>
+</tr>
+<tr>
+<td>附件</td>
+<td>驗副檔名 + 檔頭 magic bytes;以隨機 <code>storage_key</code> 存檔;下載時帶 <code>Content-Disposition: attachment</code> 與 <code>X-Content-Type-Options: nosniff</code>;下載前檢查權限(回報人本人 / 該 App 處理人 / 管理員)</td>
+</tr>
+<tr>
+<td>越權</td>
+<td>每個讀寫都過同一個 <code>can_view(ticket, user)</code> / <code>can_manage(ticket, user)</code>;以測試逐條反向驗證</td>
+</tr>
+<tr>
+<td>祕密</td>
+<td>client secret、DB 密碼、session 金鑰只走 <code>.env</code>,<code>.env.example</code> 列全</td>
+</tr>
+<tr>
+<td>Log</td>
+<td>應用 log 只記 <code>sub</code>,不記姓名、email、回報內容</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2>8. 分期</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>期</th>
+<th>內容</th>
+<th>驗收</th>
+<th>估時(Claude 寫程式 + Benny 驗收)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>M0 骨架</strong></td>
+<td>repo 結構、FastAPI hello、Dockerfile、compose、PG、Alembic、CI(pytest + lint)、vendored Bootstrap / Quill</td>
+<td>CI 綠;<code>docker compose up</code> 後 <code>/feedback/healthz</code> 回 200</td>
+<td>1 天</td>
+</tr>
+<tr>
+<td><strong>M1 回報人</strong></td>
+<td>SSO 登入、新增回報(含 <code>?app=</code>)、我送出的回報、單筆頁 + 留言、附件</td>
+<td>截圖頁面的功能全部可用(本機假 IdP)</td>
+<td>2–3 天</td>
+</tr>
+<tr>
+<td><strong>M2 處理人</strong></td>
+<td>處理人清單 / 篩選、改狀態、回覆、內部備註、新回覆徽章、管理員維護 App 與處理人</td>
+<td>處理人只看得到自己的 App(反向測試)</td>
+<td>2 天</td>
+</tr>
+<tr>
+<td><strong>M3 上線</strong></td>
+<td>portal 建 client、cats-edge、gateway 路由、冒煙、首頁頁尾連結改指向 <code>/feedback/</code></td>
+<td>依《新App接入SSO指南》步驟 2–8</td>
+<td>1 天 + 低峰窗口</td>
+</tr>
+<tr>
+<td><strong>M4 擴充</strong></td>
+<td>站內信通知(cats-inbox 推送 API)、各 App 換連結、浮動鈕、統計儀表板</td>
+<td>逐 App</td>
+<td>各 App 0.5 小時(只換連結)</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2>9. 決定(採建議值;不同意請直接回編號)</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>編號</th>
+<th>題目</th>
+<th>採用</th>
+<th>理由</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Q-20261218-1416-1</td>
+<td>掛載路徑</td>
+<td><strong><code>/feedback/</code></strong></td>
+<td>使用者看得懂;repo 名 AppPulse 不影響網址</td>
+</tr>
+<tr>
+<td>Q-20261218-1416-2</td>
+<td>誰是各 App 處理人</td>
+<td><strong>先全部由管理員處理</strong>,再由管理員在後台逐 App 指定</td>
+<td>第一版不必先問齊 11 個 App 的負責人</td>
+</tr>
+<tr>
+<td>Q-20261218-1416-3</td>
+<td>sporton-core 既有的問題回報</td>
+<td><strong>第一版並存,不搬資料</strong>;日後要合併,另立案並取得 sporton_core 書面同意</td>
+<td>雙邊契約:動 sporton_core 介面須對方書面同意</td>
+</tr>
+<tr>
+<td>Q-20261218-1416-4</td>
+<td>回報人看得到別人的回報嗎</td>
+<td><strong>看不到</strong>,只看自己的</td>
+<td>回報可能含個資截圖;要公開「已知問題」另做</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2>10. portal 側要配合的事(M3 才動,現在不動)</h2>
+<ol>
+<li><code>idp/bootstrap/client-apppulse.sh</code>:confidential client <code>apppulse</code>,redirect <code>/feedback/auth/callback</code>。</li>
+<li>Keycloak 群組 <code>/svc/apppulse-admin</code>。</li>
+<li>gateway <code>location /feedback/</code>(不剝前綴、30M、低峰 <code>ops/gateway-apply.sh</code>)。</li>
+<li>首頁頁尾「問題回報請洽系統管理員」→ 連到 <code>/feedback/</code>。</li>
+<li>登記:憲法系統清單、契約 §9、對齊指南 §7。</li>
+</ol>
+<hr />
+<h2>版本歷史</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>版本</th>
+<th>日期</th>
+<th>修改人</th>
+<th>摘要</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>v0.1</td>
+<td>2026-12-18</td>
+<td>Benny + Claude</td>
+<td>初版草案(Q-20261218-1416):定位、權限、流程、FastAPI + Bootstrap 架構、資料模型、接入方式、安全、分期、四題採建議值</td>
+</tr>
+</tbody>
+</table></div>
+</main>
+</body>
+</html>
