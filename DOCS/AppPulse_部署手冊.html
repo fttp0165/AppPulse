@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="zh-Hant" data-bs-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AppPulse 部署手冊(首次上線、更新、回滾)</title>
+<style>
+:root { --fg:#1a1a1a; --muted:#5b6570; --line:#d8dee4; --bg:#ffffff;
+        --code-bg:#f5f7f9; --accent:#0b5fff; --quote-bg:#fbfbf6; }
+* { box-sizing:border-box; }
+body { margin:0; padding:2.5rem 1.25rem 6rem; background:var(--bg); color:var(--fg);
+       font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,-apple-system,sans-serif;
+       line-height:1.75; }
+main { max-width:52rem; margin:0 auto; }
+h1,h2,h3,h4 { line-height:1.35; margin:2.2rem 0 .8rem; font-weight:700; }
+h1 { font-size:1.9rem; border-bottom:2px solid var(--line); padding-bottom:.5rem; margin-top:0; }
+h2 { font-size:1.4rem; border-bottom:1px solid var(--line); padding-bottom:.35rem; }
+h3 { font-size:1.15rem; }
+h4 { font-size:1rem; color:var(--muted); }
+p, li { font-size:.98rem; }
+a { color:var(--accent); }
+hr { border:0; border-top:1px solid var(--line); margin:2rem 0; }
+code { background:var(--code-bg); padding:.15em .4em; border-radius:4px;
+       font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace; font-size:.88em; }
+pre { background:var(--code-bg); border:1px solid var(--line); border-radius:6px;
+      padding:.9rem 1rem; overflow-x:auto; }
+pre code { background:none; padding:0; font-size:.85rem; line-height:1.6; }
+blockquote { margin:1.2rem 0; padding:.7rem 1rem; background:var(--quote-bg);
+             border-left:4px solid var(--line); color:#3a3a3a; }
+blockquote p:first-child { margin-top:0; }
+blockquote p:last-child { margin-bottom:0; }
+/* 寬表格自己捲,頁面本體不得橫向捲動 */
+.table-wrap { overflow-x:auto; margin:1.2rem 0; }
+table { border-collapse:collapse; width:100%; font-size:.92rem; }
+th, td { border:1px solid var(--line); padding:.5rem .7rem; text-align:left; vertical-align:top; }
+th { background:#f0f3f6; font-weight:700; }
+tr:nth-child(even) td { background:#fafbfc; }
+ul, ol { padding-left:1.5rem; }
+</style>
+<style>figure svg{max-width:100%;height:auto}</style>
+</head>
+<body>
+<main>
+<h1>AppPulse 部署手冊(首次上線、更新、回滾)</h1>
+<p><strong>建立日期:</strong> 2026-12-22 10:12
+<strong>最後更新:</strong> 2026-12-22 10:12
+<strong>版本:</strong> v1.0
+<strong>對應問題:</strong> Q-20261218-1416(M3 上線)
+<strong>產出日期時間:</strong> 2026-12-22 10:12 (UTC+8)
+<strong>適用版本:</strong> AppPulse 0.3.0;cats-portal 分支 <code>claude/sso-apppulse</code>(合併進 main 之後以 main 為準)</p>
+<hr />
+<h2>0. 一張圖看順序</h2>
+<pre><code> 🟦 cats-portal(/opt/cats-portal)          🟨 AppPulse(/opt/apppulse)
+ ────────────────────────────────          ─────────────────────────
+ A1 合併 PR、git pull
+ A2 跑 client-apppulse.sh  ─── secret ──→  B1 clone、填 .env
+ A3 跑 groups-sporton.sh                    B2 docker compose up
+                                            B3 在 portal-gateway 裡驗兩行 ──→ 輸出貼回 Claude
+ C1 解註 /feedback/(另一個 PR)  ◀──────────┘
+ C2 低峰 ops/gateway-apply.sh
+ ─────────── D 雙方一起跑冒煙清單 ───────────
+ E  首頁頁尾連結(另一個 PR)
+</code></pre>
+<p>🔴 <strong>B3 一定要在 C2 之前。</strong> <code>apppulse-web</code> 不存在時解註 gateway,nginx 回 <code>[emerg]</code> → gateway 起不來 → 它綁 80/443 → <strong>PLM、AES_KEY 和所有 App 一起中斷</strong>。</p>
+<p>圖例(整份手冊不變):🟦 <code>/opt/cats-portal</code> · 🟨 <code>/opt/apppulse</code> · 🟪 VM 主機層(不在任何專案目錄)· 🟩 GitHub 網頁。</p>
+<hr />
+<h2>A. portal 建 client 與群組(portal 維運,約 10 分鐘)</h2>
+<h3>🟩🟩🟩 A1|GitHub 網頁</h3>
+<p>合併 cats-portal 的 SSO-APPPULSE PR(分支 <code>claude/sso-apppulse</code>)。</p>
+<h3>🟦🟦🟦 A2|cats-portal|<code>/opt/cats-portal</code>|Cats VM 終端機</h3>
+<blockquote>
+<p>🖥️ <strong>在哪執行:</strong> Cats VM(ssh 進去)· 工作目錄 <code>/opt/cats-portal</code></p>
+</blockquote>
+<pre><code class="language-bash">cd /opt/cats-portal &amp;&amp; git branch --show-current &amp;&amp; git pull &amp;&amp; bash idp/bootstrap/client-apppulse.sh
+</code></pre>
+<ul>
+<li>第一行輸出必須是 <code>main</code>。不是的話<strong>停下來</strong>:<code>git pull</code> 會回報成功,但拉到的不是你要的東西。</li>
+<li>成功的最後幾行是 <code>✅ client 'apppulse' 就緒</code>。</li>
+<li>交付檔 <code>/opt/cats-portal/idp/.env.keycloak.apppulse</code>(權限 600,含 secret)。🔴 <strong>不要 <code>cat</code> 出來貼到聊天。</strong></li>
+</ul>
+<h3>🟦🟦🟦 A3|cats-portal|<code>/opt/cats-portal</code>|Cats VM 終端機</h3>
+<blockquote>
+<p>🖥️ <strong>在哪執行:</strong> Cats VM(ssh 進去)· 工作目錄 <code>/opt/cats-portal</code></p>
+</blockquote>
+<pre><code class="language-bash">cd /opt/cats-portal &amp;&amp; bash idp/bootstrap/groups-sporton.sh
+</code></pre>
+<p>建 <code>/svc/apppulse-admin</code>(冪等,已存在的群組不動)。然後把 AppPulse 管理員放進這個群組:</p>
+<blockquote>
+<p>🖥️ <strong>在哪執行:</strong> Cats VM(ssh 進去)· 工作目錄 <code>/opt/cats-portal</code></p>
+</blockquote>
+<pre><code class="language-bash">cd /opt/cats-portal &amp;&amp; ./idp/ops/group-assign.sh 管理員帳號 /svc/apppulse-admin
+</code></pre>
+<p><code>管理員帳號</code> 換成那個人的 Keycloak 帳號(英文登入名)。portal-admin 後台目前沒有這個群組的開關,所以用這支腳本。</p>
+<p>⚠ 群組只在登入時讀:加進群組的人要<strong>重新登入 AppPulse</strong> 才會變管理員。</p>
+<p>✅ A 完成。下面不會再叫你回 🟦 做 client 的事。</p>
+<hr />
+<h2>B. 部署 AppPulse 容器(AppPulse,約 15 分鐘)</h2>
+<h3>🟨🟨🟨 B1|AppPulse|<code>/opt/apppulse</code>|Cats VM 終端機</h3>
+<blockquote>
+<p>🖥️ <strong>在哪執行:</strong> Cats VM(ssh 進去)· 工作目錄 <code>/opt</code></p>
+</blockquote>
+<pre><code class="language-bash">cd /opt &amp;&amp; git clone https://github.com/fttp0165/AppPulse.git apppulse &amp;&amp; cd /opt/apppulse &amp;&amp; git branch --show-current
+</code></pre>
+<p>輸出要是 <code>main</code>。</p>
+<blockquote>
+<p>🖥️ <strong>在哪執行:</strong> Cats VM(ssh 進去)· 工作目錄 <code>/opt/apppulse</code>
+📄 <strong>編輯哪個檔:</strong> <code>/opt/apppulse/.env</code></p>
+</blockquote>
+<pre><code class="language-bash">cd /opt/apppulse &amp;&amp; cp .env.example .env &amp;&amp; chmod 600 .env &amp;&amp; python3 -c &quot;import secrets; print(secrets.token_hex(24))&quot;
+</code></pre>
+<p>打開 <code>/opt/apppulse/.env</code>,填兩個值:</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>鍵</th>
+<th>值</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>APPPULSE_DB_PASSWORD</code></td>
+<td>上一行印出的那串英數字</td>
+</tr>
+<tr>
+<td><code>APPPULSE_OIDC_CLIENT_SECRET</code></td>
+<td><code>/opt/cats-portal/idp/.env.keycloak.apppulse</code> 裡 <code>APPPULSE_OIDC_CLIENT_SECRET=</code> 後面的值</td>
+</tr>
+</tbody>
+</table></div>
+<p>其他鍵照 <code>.env.example</code> 的預設值。交付檔的鍵名和 <code>.env</code> 一一對應,只有 secret 要搬。</p>
+<p>🔴 <code>.env</code> 不進 git(<code>.gitignore</code> 已擋)。</p>
+<h3>🟨🟨🟨 B2|AppPulse|<code>/opt/apppulse</code>|Cats VM 終端機</h3>
+<blockquote>
+<p>🖥️ <strong>在哪執行:</strong> Cats VM(ssh 進去)· 工作目錄 <code>/opt/apppulse</code></p>
+</blockquote>
+<pre><code class="language-bash">cd /opt/apppulse &amp;&amp; docker compose build &amp;&amp; docker compose up -d &amp;&amp; sleep 30 &amp;&amp; docker compose ps
+</code></pre>
+<p>兩個容器都要是 <code>healthy</code>。</p>
+<ul>
+<li><code>apppulse-web</code> 起不來 → <code>docker compose logs apppulse-web --tail 50</code>。</li>
+<li>最常見原因:<code>.env</code> 的 DB 密碼含特殊字元(只能用英數字),或 secret 沒填。</li>
+</ul>
+<h3>🟨🟨🟨 B3|AppPulse|<code>/opt/apppulse</code>|Cats VM 終端機(前置檢查)</h3>
+<blockquote>
+<p>🖥️ <strong>在哪執行:</strong> Cats VM(ssh 進去)· 工作目錄 <code>/opt/apppulse</code></p>
+</blockquote>
+<pre><code class="language-bash">docker exec portal-gateway getent hosts apppulse-web
+</code></pre>
+<pre><code class="language-bash">docker exec portal-gateway wget -qO- http://apppulse-web:8000/feedback/healthz
+</code></pre>
+<pre><code class="language-bash">docker network inspect cats-edge --format '{{range .Containers}}{{.Name}} {{end}}' | tr ' ' '\n' | grep apppulse
+</code></pre>
+<p>預期:</p>
+<ol>
+<li>第一行印出一個 IP 和 <code>apppulse-web</code>。</li>
+<li>第二行 <code>{"status":"ok","version":"0.3.0","db":"ok"}</code>。</li>
+<li>第三行<strong>只有</strong> <code>apppulse-web</code>。出現 <code>apppulse-pg</code> = 資料庫上了共用網,<strong>停下來</strong>,那違反容器紅線。</li>
+</ol>
+<p>🔴 <strong>三行的輸出原文貼回給 Claude。</strong> 它們要補進 gateway 段落的註解與 <code>tests/test_skeleton.sh</code> 的 <code>KNOWN</code>(portal 的規矩:先驗過才加)。</p>
+<p>✅ B 完成。</p>
+<hr />
+<h2>C. gateway 掛上 <code>/feedback/</code>(portal 維運,低峰,約 10 分鐘)</h2>
+<h3>C1|Claude 做、🟩 GitHub 合併</h3>
+<p>Claude 依 B3 的輸出做 APPPULSE-ROUTE:</p>
+<ol>
+<li>把 <code>default.conf</code> 的 <code>▼▼▼ APPPULSE-ACTIVATE</code> 段解註。</li>
+<li><code>KNOWN</code> 補 <code>apppulse-web</code>。</li>
+<li><code>gateway/staging</code> 加假上游。</li>
+</ol>
+<p>開 PR → 你在 GitHub 合併。</p>
+<h3>🟦🟦🟦 C2|cats-portal|<code>/opt/cats-portal</code>|Cats VM 終端機(低峰)</h3>
+<blockquote>
+<p>🖥️ <strong>在哪執行:</strong> Cats VM(ssh 進去)· 工作目錄 <code>/opt/cats-portal</code></p>
+</blockquote>
+<pre><code class="language-bash">cd /opt/cats-portal &amp;&amp; git branch --show-current &amp;&amp; git pull &amp;&amp; bash ops/gateway-apply.sh
+</code></pre>
+<p>它會依序:驗設定、備份、套用、驗路由。不通會自動回滾。</p>
+<p>套用後從你的電腦瀏覽器開 <code>https://catsapp.sporton.com.tw/feedback/healthz</code>,要看到同一段 JSON。</p>
+<hr />
+<h2>D. 冒煙清單(雙方一起,約 15 分鐘)</h2>
+<p>依契約 §7,<strong>用無痕視窗</strong>。做不到的項目如實打叉,不要略過。</p>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>#</th>
+<th>動作</th>
+<th>預期</th>
+<th>☐</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>未登入開 <code>https://catsapp.sporton.com.tw/feedback/</code></td>
+<td>轉到 <code>catsapp.sporton.com.tw/auth/</code> 登入頁</td>
+<td>☐</td>
+</tr>
+<tr>
+<td>2</td>
+<td>登入</td>
+<td>回到 AppPulse 首頁,右上角是中文姓名;頁面沒有「開發模式」紅標</td>
+<td>☐</td>
+</tr>
+<tr>
+<td>3</td>
+<td>送一筆測試回報(系統選 AppPulse 本身、標題寫「冒煙測試」)</td>
+<td>得到 FB-編號,清單出現</td>
+<td>☐</td>
+</tr>
+<tr>
+<td>4</td>
+<td>開 <code>https://catsapp.sporton.com.tw/feedback/new?app=rfwo</code></td>
+<td>系統欄預選 RF 工作委託單</td>
+<td>☐</td>
+</tr>
+<tr>
+<td>5</td>
+<td>管理員帳號(在 <code>/svc/apppulse-admin</code> 裡、<strong>重新登入過</strong>)開「系統管理」</td>
+<td>看得到系統清單;能把第 3 步的人指定為 AppPulse 的處理人</td>
+<td>☐</td>
+</tr>
+<tr>
+<td>6</td>
+<td>處理人回覆第 3 步那筆、改「已完成」</td>
+<td>回報人那邊看到回覆、「新回覆」徽章、狀態已完成</td>
+<td>☐</td>
+</tr>
+<tr>
+<td>7</td>
+<td><strong>AppPulse 發起的登出</strong>:按右上「登出」</td>
+<td>到「已登出」頁;再開 <code>/feedback/</code> 要重新登入</td>
+<td>☐</td>
+</tr>
+<tr>
+<td>8</td>
+<td>🔴 <strong>IdP 發起的登出</strong>:無痕視窗登入 AppPulse → 開 <code>https://catsapp.sporton.com.tw/</code> 從入口登出 → 換另一個帳號登入 → 開 <code>/feedback/</code></td>
+<td><strong>必須是新帳號</strong>,不得仍是前一個人</td>
+<td>☐</td>
+</tr>
+<tr>
+<td>9</td>
+<td>等 6 分鐘不動,再點任一頁</td>
+<td>仍是登入狀態(驗證伺服器端 refresh;access token 只有 300 秒)</td>
+<td>☐</td>
+</tr>
+</tbody>
+</table></div>
+<p>第 8 項的 🔴:測試前一定要清 cookie 或用新的無痕視窗。否則「進 App」那一步被舊 cookie 放行,Keycloak 沒有 client session 可通知,症狀和「設定沒套用」一模一樣。</p>
+<p>第 3 步的測試回報冒煙後可改成「不處理」並寫理由「冒煙測試」。</p>
+<p>冒煙結果(勾選表 + 失敗項的畫面)貼回給 Claude,登記契約 §9 與對齊指南 §7。</p>
+<hr />
+<h2>E. 首頁頁尾連結(冒煙通過後)</h2>
+<p>Claude 做 LAND-APPPULSE:</p>
+<ol>
+<li>入口首頁頁尾「問題回報請洽系統管理員」改成連到 <code>/feedback/?app=portal</code>。</li>
+<li>首頁版號 +0.1。</li>
+<li><code>DOCS/cats-portal_版本歷史.md</code> 加一列。</li>
+</ol>
+<p>你合併 PR,VM 上 <code>/opt/cats-portal</code> <code>git pull</code>(landing 是靜態檔,不必重啟容器)。</p>
+<hr />
+<h2>F. 日常:更新版本</h2>
+<blockquote>
+<p>🖥️ <strong>在哪執行:</strong> Cats VM(ssh 進去)· 工作目錄 <code>/opt/apppulse</code>
+📄 <strong>編輯哪個檔:</strong> <code>/opt/apppulse/.env</code>(把 <code>APPPULSE_VERSION</code> 改成新版號)</p>
+</blockquote>
+<pre><code class="language-bash">cd /opt/apppulse &amp;&amp; git branch --show-current &amp;&amp; git pull &amp;&amp; grep -n '__version__' app/__init__.py
+</code></pre>
+<p>把 <code>.env</code> 的 <code>APPPULSE_VERSION</code> 改成上一行印出的版號,然後:</p>
+<pre><code class="language-bash">cd /opt/apppulse &amp;&amp; docker compose build &amp;&amp; docker compose up -d &amp;&amp; sleep 30 &amp;&amp; docker compose ps
+</code></pre>
+<p>資料庫 migration 在容器啟動時自動跑(<code>alembic upgrade head</code>)。</p>
+<p>🔴 <strong>有 migration 的版本,更新前先做 G 的備份。</strong></p>
+<hr />
+<h2>G. 備份</h2>
+<blockquote>
+<p>🖥️ <strong>在哪執行:</strong> Cats VM(ssh 進去)· 工作目錄 <code>/opt/apppulse</code></p>
+</blockquote>
+<pre><code class="language-bash">mkdir -p /opt/apppulse-backup &amp;&amp; docker exec apppulse-pg pg_dump -U apppulse -Fc apppulse &gt; /opt/apppulse-backup/apppulse_$(date +%Y%m%d-%H%M).dump &amp;&amp; chmod 600 /opt/apppulse-backup/*.dump
+</code></pre>
+<pre><code class="language-bash">docker run --rm -v apppulse_apppulse-uploads:/data:ro -v /opt/apppulse-backup:/backup alpine tar czf /backup/uploads_$(date +%Y%m%d-%H%M).tgz -C /data .
+</code></pre>
+<ul>
+<li>資料庫只存附件的中繼資料,附件本體在 volume。<strong>兩個都要備。</strong></li>
+<li>🔴 備份檔含個資(回報人姓名、email、回報內容),不得放進 git、不得傳到聊天。</li>
+<li>volume 名稱的前綴是 compose 專案名(預設是目錄名 <code>apppulse</code>)。用 <code>docker volume ls | grep apppulse</code> 確認。</li>
+</ul>
+<hr />
+<h2>H. 回滾與下線</h2>
+<h3>版本回滾(新版有問題)</h3>
+<blockquote>
+<p>🖥️ <strong>在哪執行:</strong> Cats VM(ssh 進去)· 工作目錄 <code>/opt/apppulse</code>
+📄 <strong>編輯哪個檔:</strong> <code>/opt/apppulse/.env</code>(<code>APPPULSE_VERSION</code> 改回舊版號)</p>
+</blockquote>
+<pre><code class="language-bash">cd /opt/apppulse &amp;&amp; git log --oneline -5
+</code></pre>
+<p><code>git checkout 舊版的commit</code> → <code>.env</code> 版號改回 → <code>docker compose build &amp;&amp; docker compose up -d</code>。</p>
+<p>⚠ 新版若有 migration,要先在容器裡 <code>alembic downgrade</code> 到舊版的 revision,或從 G 的備份還原。
+動手前先備份。</p>
+<h3>🔴 整個下線:順序與上線相反</h3>
+<ol>
+<li>🟦 先把 <code>default.conf</code> 的 <code>/feedback/</code> 段改回註解 → 低峰 <code>ops/gateway-apply.sh</code>。</li>
+<li>🟦 首頁頁尾連結改回文字。</li>
+<li>🟨 <strong>然後</strong>才 <code>docker compose down</code>(不加 <code>-v</code>,資料留著)。</li>
+</ol>
+<p>順序反過來 = gateway 指向不存在的容器 → 下一次 reload <code>[emerg]</code> → 全平台中斷。</p>
+<hr />
+<h2>版本歷史</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>版本</th>
+<th>日期</th>
+<th>修改人</th>
+<th>摘要</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>v1.0</td>
+<td>2026-12-22</td>
+<td>Benny + Claude</td>
+<td>初版:首次上線 A–E、更新、備份、回滾(Q-20261218-1416)</td>
+</tr>
+</tbody>
+</table></div>
+</main>
+</body>
+</html>

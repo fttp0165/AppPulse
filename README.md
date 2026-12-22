@@ -1,14 +1,14 @@
 # AppPulse · CATS 全平台問題回報 / 功能需求中心
 
 **建立日期:** 2026-12-18 14:19
-**最後更新:** 2026-12-22 09:45
-**版本:** v0.4
+**最後更新:** 2026-12-22 10:15
+**版本:** v0.5
 **對應問題:** Q-20261218-1416
 
 CATS 上每個 App 的「問題回報」都連到這裡(`catsapp.sporton.com.tw/feedback/`),
 集中記錄使用者對各 Web App 的問題回報與功能需求,並由各 App 處理人回覆。
 
-**目前狀態:** 🔨 M2 完成(回報人功能 + 處理人後台 `/feedback/manage/` + 系統管理 `/feedback/admin/apps`),尚未部署;真 Keycloak 待 M3 接上。
+**目前狀態:** 🔨 M3 進行中 —— 程式完成(v0.3.0:回報人功能 + 處理人後台 `/feedback/manage/` + 系統管理 `/feedback/admin/apps`);上線所需的 portal 端腳本與文件已備妥,**尚未部署到 CATS VM**(步驟見部署手冊)。
 
 ## 本機開發
 
@@ -32,12 +32,14 @@ APPPULSE_DEV_LOGIN=true APPPULSE_COOKIE_SECURE=false APPPULSE_UPLOAD_DIR=./uploa
 
 - 設計計畫書:[`DOCS/AppPulse_設計計畫書.md`](DOCS/AppPulse_設計計畫書.md)(HTML 版同名 `.html`)
 - 架構圖:[`DOCS/AppPulse_架構圖.svg`](DOCS/AppPulse_架構圖.svg)
+- 部署到 CATS VM:[`DOCS/AppPulse_部署手冊.md`](DOCS/AppPulse_部署手冊.md)(HTML 版同名 `.html`)
 - 技術:FastAPI + Jinja2 + Bootstrap 5(vendored)+ PostgreSQL 15 + Keycloak SSO
 
 ## 版本歷史
 
 | 版本 | 日期 | 修改人 | 摘要 |
 |---|---|---|---|
+| v0.5 | 2026-12-22 | Benny + Claude | 加部署手冊連結(M3,Q-20261218-1416) |
 | v0.4 | 2026-12-22 | Benny + Claude | M2 完成(Q-20261218-1416) |
 | v0.3 | 2026-12-18 | Benny + Claude | M1 完成、補開發用登入指令(Q-20261218-1416) |
 | v0.2 | 2026-12-18 | Benny + Claude | M0 骨架完成、補本機開發指令(Q-20261218-1416) |
