@@ -64,7 +64,7 @@
       <h2 class="h5 mb-3">我送出的回報</h2>
       {% if all_count %}
       {# UI-2:依系統分頁。用一般連結(?sys=)而不是 JS 切換:重新整理、回上一頁、分享網址都留在同一個分頁 #}
-      <ul class="nav nav-tabs mb-3 flex-nowrap overflow-x-auto">
+      <ul class="nav nav-tabs mine-tabs mb-3 flex-nowrap">
         <li class="nav-item"><a class="nav-link text-nowrap{% if not sys %} active{% endif %}" href="{{ base }}/#mine"{% if not sys %} aria-current="page"{% endif %}>全部 <span class="badge rounded-pill text-bg-light border">{{ all_count }}</span></a></li>
         {% for tab in tabs %}
         <li class="nav-item"><a class="nav-link text-nowrap{% if sys == tab.slug %} active{% endif %}" href="{{ base }}/?sys={{ tab.slug }}#mine"{% if sys == tab.slug %} aria-current="page"{% endif %}>{{ tab.name }} <span class="badge rounded-pill text-bg-light border">{{ tab.count }}</span></a></li>

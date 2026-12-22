@@ -19,3 +19,7 @@ body { font-family: "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
 /* 送出前確認視窗 */
 .confirm-dialog { width: min(32rem, 92vw); }
 .confirm-dialog::backdrop { background: rgba(33, 37, 41, 0.45); }
+/* UI-3:分頁太多時可左右捲;overflow-y 必須明寫 hidden ——
+   只寫 overflow-x:auto 時瀏覽器會把 overflow-y 也算成 auto,
+   而 .nav-link 的 margin-bottom:-1px 讓內容高出 1px → Windows 畫出 ▲▼ */
+.mine-tabs { overflow-x: auto; overflow-y: hidden; }
