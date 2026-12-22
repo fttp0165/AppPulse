@@ -1,14 +1,14 @@
 # AppPulse · CATS 全平台問題回報 / 功能需求中心
 
 **建立日期:** 2026-12-18 14:19
-**最後更新:** 2026-12-22 14:03
-**版本:** v0.7
+**最後更新:** 2026-12-22 14:13
+**版本:** v0.8
 **對應問題:** Q-20261218-1416
 
 CATS 上每個 App 的「問題回報」都連到這裡(`catsapp.sporton.com.tw/feedback/`),
 集中記錄使用者對各 Web App 的問題回報與功能需求,並由各 App 處理人回覆。
 
-**目前狀態:** 🔨 M3 進行中 —— 程式完成(v0.4.1:回報人功能 + 處理人後台 `/feedback/manage/` + 統計 `/feedback/stats/` + 系統管理 `/feedback/admin/apps`);上線所需的 portal 端腳本與文件已備妥,**尚未部署到 CATS VM**(步驟見部署手冊)。
+**目前狀態:** 🔨 M3 進行中 —— 程式完成(v0.5.0:回報人功能 + 處理人後台 `/feedback/manage/` + 統計 `/feedback/stats/` + 系統管理 `/feedback/admin/apps`);上線所需的 portal 端腳本與文件已備妥,**尚未部署到 CATS VM**(步驟見部署手冊)。
 
 ## 本機開發
 
@@ -39,6 +39,7 @@ APPPULSE_DEV_LOGIN=true APPPULSE_COOKIE_SECURE=false APPPULSE_UPLOAD_DIR=./uploa
 
 | 版本 | 日期 | 修改人 | 摘要 |
 |---|---|---|---|
+| v0.8 | 2026-12-22 | Benny + Claude | 我送出的回報依系統分頁、展開回覆、送出前確認(UI-2),版本 0.5.0(Q-20261218-1416) |
 | v0.7 | 2026-12-22 | Benny + Claude | 首頁改上下疊(UI-1),版本 0.4.1(Q-20261218-1416) |
 | v0.6 | 2026-12-22 | Benny + Claude | M4a 統計儀表板,版本 0.4.0(Q-20261218-1416) |
 | v0.5 | 2026-12-22 | Benny + Claude | 加部署手冊連結(M3,Q-20261218-1416) |

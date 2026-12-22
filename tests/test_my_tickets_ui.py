@@ -14,7 +14,14 @@ pytestmark = requires_db
 
 def _submit(client, *, app="rfwo", title="按鈕沒反應", body="<p>點了沒反應</p>"):
     token = csrf_from(client, "/feedback/")
-    data = {"csrf_token": token, "app": app, "kind": "bug", "title": title, "body_html": body, "source_url": ""}
+    data = {
+        "csrf_token": token,
+        "app": app,
+        "kind": "bug",
+        "title": title,
+        "body_html": body,
+        "source_url": "",
+    }
     r = client.post("/feedback/tickets", data=data)
     assert r.status_code == 303, r.text
     return re.search(r"/t/(FB-\d{6})", r.headers["location"]).group(1)
@@ -54,14 +61,18 @@ def _details(html, code):
 
 # ── 1. 依系統分頁 ──────────────────────────────────────────────
 
+
 def test_tabs_list_all_and_each_reported_system_with_counts(alice):
     _submit(alice, app="rfwo", title="工單一")
     _submit(alice, app="rfwo", title="工單二")
     _submit(alice, app="feedback", title="回報本身")
     html = alice.get("/feedback/").text
-    assert re.search(r'href="/feedback/\?sys=rfwo#mine"[^>]*>\s*RF 工作委託單\s*<span[^>]*>2</span>', html)
-    assert re.search(r'href="/feedback/\?sys=feedback#mine"[^>]*>\s*AppPulse 問題回報\(本系統\)\s*<span[^>]*>1</span>', html)
-    assert re.search(r'href="/feedback/#mine"[^>]*aria-current="page"[^>]*>\s*全部\s*<span[^>]*>3</span>', html)
+    count = r"\s*<span[^>]*>{}</span>"
+    assert re.search(r'href="/feedback/\?sys=rfwo#mine"[^>]*>\s*RF 工作委託單' + count.format(2), html)
+    assert re.search(
+        r'href="/feedback/\?sys=feedback#mine"[^>]*>\s*AppPulse 問題回報\(本系統\)' + count.format(1), html
+    )
+    assert re.search(r'href="/feedback/#mine"[^>]*aria-current="page"[^>]*>\s*全部' + count.format(3), html)
     # 沒回報過的系統不出現分頁
     assert "?sys=core" not in html
 
@@ -83,6 +94,7 @@ def test_unknown_tab_means_all(alice):
 
 
 # ── 2. 展開可回覆 ──────────────────────────────────────────────
+
 
 def test_expand_shows_body_public_messages_and_reply_form(alice, root):
     code = _submit(alice, app="rfwo", title="工單一", body="<p>原始說明</p>")
@@ -130,6 +142,7 @@ def test_only_open_param_row_is_expanded(alice):
 
 # ── 展開 = 看過:清掉「新回覆」 ──────────────────────────────────
 
+
 def test_mark_read_clears_new_reply_badge(alice, root):
     code = _submit(alice, app="rfwo", title="工單一")
     _say(root, code, "已修正,請再試")
@@ -151,11 +164,12 @@ def test_mark_read_requires_csrf_and_visibility(alice, make_dev_client):
 
 # ── 3. 送出前確認 ──────────────────────────────────────────────
 
+
 def test_confirm_dialog_and_hooks_present(alice):
     code = _submit(alice, app="rfwo", title="工單一")
     html = alice.get("/feedback/").text
     assert re.search(r'<dialog[^>]*id="confirm-dialog"', html)
     assert re.search(r'<form id="report-form"[^>]*data-confirm="report"', html)
     assert re.search(r'<form[^>]*data-confirm="reply"', _details(html, code))
-    assert '/feedback/static/js/my-tickets.js' in html
+    assert "/feedback/static/js/my-tickets.js" in html
     assert alice.get("/feedback/static/js/my-tickets.js").status_code == 200

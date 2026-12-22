@@ -8,3 +8,14 @@ body { font-family: "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
 .legend-swatch { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; }
 .trend-chart { max-width: 760px; display: block; }
 .week-table { max-width: 420px; }
+
+/* UI-2:「我送出的回報」可展開的列 */
+.mine-item > summary { cursor: pointer; list-style: none; }
+.mine-item > summary::-webkit-details-marker { display: none; }
+.mine-item > summary::before { content: "▸"; color: #6c757d; width: 1em; }
+.mine-item[open] > summary::before { content: "▾"; }
+.mine-item > summary:hover { background: #f8f9fa; }
+.mine-item[open] { box-shadow: 0 0 0 2px #cfe2ff; }
+/* 送出前確認視窗 */
+.confirm-dialog { width: min(32rem, 92vw); }
+.confirm-dialog::backdrop { background: rgba(33, 37, 41, 0.45); }
