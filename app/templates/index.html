@@ -9,8 +9,10 @@
 </nav>
 <h1 class="h3 mb-4">問題回報 / 功能需求 <small class="text-secondary fs-6">(Feedback)</small></h1>
 
+{# UI-1(Q-20261218-1416):Benny 指定上下疊 —— 表單在上、我送出的回報在下,兩張都佔滿寬度。
+   左右並排時表單只有 5/12 寬,標題與說明欄擠成窄條。tests/test_pages.py 釘住這個版面。 #}
 <div class="row g-4">
-  <div class="col-lg-5">
+  <div class="col-12">
     <div class="card shadow-sm"><div class="card-body p-4">
       {% if errors %}
       <div class="alert alert-danger" role="alert">
@@ -57,7 +59,7 @@
     </div></div>
   </div>
 
-  <div class="col-lg-7">
+  <div class="col-12">
     <div class="card shadow-sm"><div class="card-body p-4">
       <h2 class="h5 mb-3">我送出的回報</h2>
       {% if rows %}
