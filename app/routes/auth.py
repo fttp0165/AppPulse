@@ -13,7 +13,7 @@ from authlib.integrations.base_client import OAuthError
 from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 
-from app import oidc
+from app import oidc, people
 from app.security import verify_csrf
 from app.sessions import delete_sessions_by_oidc_sid
 
@@ -71,6 +71,7 @@ async def callback(request: Request):
     session["oidc_sid"] = claims.get("sid")
     session["auth"] = "oidc"
     oidc.store_tokens(session, token)
+    people.record_login(request.app.state.engine, session["user"])
     return RedirectResponse(target, status_code=303)
 
 
@@ -147,4 +148,5 @@ async def dev_login(
         "username": sub.strip()[:64],
         "groups": [settings.admin_group] if admin else [],
     }
+    people.record_login(request.app.state.engine, session["user"])
     return RedirectResponse(safe_next(request, next), status_code=303)

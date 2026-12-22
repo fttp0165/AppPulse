@@ -9,8 +9,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session as DBSession
 from sqlalchemy.orm import selectinload
 
-from app import sanitize, tickets, uploads
-from app.models import CLOSED_STATUSES, KINDS, App, Attachment, Ticket, TicketMessage
+from app import labels, people, sanitize, tickets, uploads
+from app.models import CLOSED_STATUSES, KINDS, STATUSES, App, Attachment, Ticket, TicketMessage
 from app.security import User, require_user, verify_csrf
 
 router = APIRouter()
@@ -18,6 +18,7 @@ log = logging.getLogger(__name__)
 
 TITLE_MAX = 100
 COMMENT_MAX = 5000
+REASON_MAX = 1000
 
 
 def get_db(request: Request):
@@ -156,9 +157,26 @@ def _load_visible(db: DBSession, code: str, user: User) -> Ticket:
         if ticket_id
         else None
     )
-    if ticket is None or not tickets.can_view(ticket, user):
+    if ticket is None or not tickets.can_view(db, ticket, user):
         raise HTTPException(status_code=404, detail="找不到這筆回報")
     return ticket
+
+
+def _ticket_page(request, db, user, ticket, status=200, **extra):
+    """單筆頁。能處理的人多看到:內部備註、處理區塊、回報人聯絡資訊與瀏覽器。"""
+    manager = tickets.can_manage(db, ticket, user)
+    messages = [m for m in ticket.messages if manager or not m.is_internal]
+    return _render(
+        request,
+        "ticket.html",
+        status,
+        user=user,
+        t=ticket,
+        messages=messages,
+        manager=manager,
+        statuses=STATUSES,
+        **extra,
+    )
 
 
 @router.get("/t/{code}", response_class=HTMLResponse)
@@ -170,11 +188,9 @@ def show_ticket(
     db: DBSession = Depends(get_db),
 ):
     ticket = _load_visible(db, code, user)
-    # 內部備註只有處理人看得到(M2);M1 先以管理員為準
-    messages = [m for m in ticket.messages if user.is_admin or not m.is_internal]
     tickets.mark_read(db, ticket.id, user.sub)
     db.commit()
-    return _render(request, "ticket.html", user=user, t=ticket, messages=messages, created=bool(created))
+    return _ticket_page(request, db, user, ticket, created=bool(created))
 
 
 @router.post("/t/{code}/messages", dependencies=[Depends(verify_csrf)])
@@ -182,18 +198,19 @@ def add_message(
     request: Request,
     code: str,
     body: str = Form(""),
+    internal: bool = Form(False),
     user: User = Depends(require_user),
     db: DBSession = Depends(get_db),
 ):
     ticket = _load_visible(db, code, user)
     base = request.app.state.settings.base_path
+    manager = tickets.can_manage(db, ticket, user)
+    # 內部備註只有能處理的人能寫;回報人送來的 internal 旗標直接忽略(否則他自己的留言會被藏起來)
+    internal = internal and manager
     text = body.strip()
     if not text or len(text) > COMMENT_MAX:
-        messages = [m for m in ticket.messages if user.is_admin or not m.is_internal]
         error = "請輸入留言" if not text else f"留言最多 {COMMENT_MAX} 字"
-        return _render(
-            request, "ticket.html", 400, user=user, t=ticket, messages=messages, error=error, body=body
-        )
+        return _ticket_page(request, db, user, ticket, 400, error=error, body=body)
 
     db.add(
         TicketMessage(
@@ -201,24 +218,109 @@ def add_message(
             author_sub=user.sub,
             author_name=user.name,
             body_html=sanitize.text_to_html(text),
+            is_internal=internal,
         )
     )
+    is_reporter = ticket.reporter_sub == user.sub
     # 回報人在結案後再留言 = 問題還在:自動回到處理中(設計計畫書 §3.3)
-    if ticket.reporter_sub == user.sub and ticket.status in CLOSED_STATUSES:
-        ticket.status = "in_progress"
-        db.add(
-            TicketMessage(
-                ticket_id=ticket.id,
-                kind="status",
-                author_sub=user.sub,
-                author_name=user.name,
-                body_html="回報人再次留言,狀態改回「處理中」",
-            )
-        )
+    if is_reporter and ticket.status in CLOSED_STATUSES:
+        _change_status(db, ticket, user, "in_progress", note="回報人再次留言,狀態改回「處理中」")
+    # 處理人第一次公開回覆 = 已經在處理:新回報 → 處理中。內部備註不算(回報人看不到)
+    elif manager and not is_reporter and not internal and ticket.status == "new":
+        _change_status(db, ticket, user, "in_progress")
     db.flush()
     tickets.mark_read(db, ticket.id, user.sub)
     db.commit()
     return RedirectResponse(f"{base}/t/{ticket.code}#messages", status_code=303)
+
+
+def _change_status(db, ticket, user, new_status, *, reason=None, note=None):
+    """改狀態:寫狀態紀錄(對話串裡看得到)+ 稽核紀錄。"""
+    old = ticket.status
+    ticket.status = new_status
+    if new_status == "wontfix" or reason:
+        ticket.status_reason = reason
+    elif new_status != "done":
+        ticket.status_reason = None
+    label = labels.STATUS_LABELS[new_status]
+    body = note or f"狀態改為「{label}」"
+    if reason:
+        body += f":{sanitize.text_to_html(reason)}"
+    db.add(
+        TicketMessage(
+            ticket_id=ticket.id, kind="status", author_sub=user.sub, author_name=user.name, body_html=body
+        )
+    )
+    people.audit(db, user.sub, "status_change", ticket.code, old=old, new=new_status)
+
+
+@router.post("/t/{code}/status", dependencies=[Depends(verify_csrf)])
+def set_status(
+    request: Request,
+    code: str,
+    status: str = Form(""),
+    reason: str = Form(""),
+    user: User = Depends(require_user),
+    db: DBSession = Depends(get_db),
+):
+    ticket = _load_visible(db, code, user)  # 看不到的一律 404(別的系統的處理人也是)
+    if not tickets.can_manage(db, ticket, user):
+        # 看得到但不能處理 = 回報人本人。他知道這筆存在,回 403 沒有洩漏任何東西
+        raise HTTPException(status_code=403, detail="只有處理人可以改狀態")
+    reason = reason.strip()
+    error = None
+    if status not in STATUSES:
+        error = "請選擇狀態"
+    elif status == "wontfix" and not reason:
+        error = "「不處理」要寫理由,回報人會看到"
+    elif len(reason) > REASON_MAX:
+        error = f"理由最多 {REASON_MAX} 字"
+    if error:
+        return _ticket_page(request, db, user, ticket, 400, status_error=error)
+    if status != ticket.status or (reason and reason != ticket.status_reason):
+        _change_status(db, ticket, user, status, reason=reason or None)
+        tickets.mark_read(db, ticket.id, user.sub)
+        db.commit()
+    return RedirectResponse(f"{request.app.state.settings.base_path}/t/{ticket.code}", status_code=303)
+
+
+@router.get("/manage/", response_class=HTMLResponse)
+def manage(
+    request: Request,
+    app: str = "",
+    status: str = "open",
+    kind: str = "",
+    q: str = "",
+    page: int = 1,
+    user: User = Depends(require_user),
+    db: DBSession = Depends(get_db),
+):
+    """處理人清單:我負責的系統的回報(管理員看全部)。"""
+    if not (user.is_admin or user.is_handler):
+        raise HTTPException(status_code=403, detail="你目前沒有負責的系統;需要的話請找平台管理員指定")
+    if status not in ("open", "all", *STATUSES):
+        status = "open"
+    if kind not in KINDS:
+        kind = ""
+    q = q.strip()[:100]
+    rows, total = tickets.manage_tickets(
+        db, user, app=app or None, status=status, kind=kind or None, q=q or None, page=max(page, 1)
+    )
+    scope = tickets.manage_scope(db, user)
+    apps = [a for a in tickets.active_apps(db) if scope is None or a.slug in scope]
+    pages = max((total + tickets.PAGE_SIZE - 1) // tickets.PAGE_SIZE, 1)
+    return _render(
+        request,
+        "manage.html",
+        user=user,
+        rows=rows,
+        total=total,
+        apps=apps,
+        filters={"app": app, "status": status, "kind": kind, "q": q},
+        page=max(page, 1),
+        pages=pages,
+        statuses=STATUSES,
+    )
 
 
 @router.get("/attachments/{attachment_id}")
@@ -229,7 +331,7 @@ def download(
     db: DBSession = Depends(get_db),
 ):
     att = db.get(Attachment, attachment_id)
-    if att is None or not tickets.can_view(att.ticket, user):
+    if att is None or not tickets.can_view(db, att.ticket, user):
         raise HTTPException(status_code=404, detail="找不到附件")
     path = uploads.path_for(request.app.state.settings.upload_dir, att.storage_key)
     if not path.is_file():

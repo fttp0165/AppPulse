@@ -9,6 +9,7 @@ from sqlalchemy import and_, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session as DBSession
 
+from app import people
 from app.models import App, Ticket, TicketMessage, TicketRead
 from app.security import User
 
@@ -20,12 +21,18 @@ def parse_code(code: str) -> int | None:
     return int(m.group(1)) if m else None
 
 
-def can_view(ticket: Ticket, user: User) -> bool:
-    """回報人本人或平台管理員。M2 加:該 App 的處理人。
+def can_manage(db: DBSession, ticket: Ticket, user: User) -> bool:
+    """能處理(改狀態、回覆、看內部備註):平台管理員,或該系統的處理人。
 
     🔴 一律比 sub,不比姓名或 email(同名同姓、改名都會出錯)。
+    處理人指派每次從資料庫讀:管理員移除後立即失效。
     """
-    return user.is_admin or ticket.reporter_sub == user.sub
+    return user.is_admin or ticket.app_slug in people.handled_slugs(db, user.sub)
+
+
+def can_view(db: DBSession, ticket: Ticket, user: User) -> bool:
+    """能看:回報人本人,或能處理的人。"""
+    return ticket.reporter_sub == user.sub or can_manage(db, ticket, user)
 
 
 def active_apps(db: DBSession) -> list[App]:
@@ -110,3 +117,90 @@ def mark_read(db: DBSession, ticket_id: int, user_sub: str) -> None:
             index_elements=["ticket_id", "user_sub"], set_={"last_read_at": stmt.excluded.last_read_at}
         )
     )
+
+
+OPEN_STATUSES = ("new", "in_progress")
+PAGE_SIZE = 50
+
+
+@dataclass
+class ManageRow:
+    ticket: Ticket
+    comment_count: int
+    unread: bool  # 有我沒看過的動態(新回報,或別人的新留言)
+
+
+def manage_scope(db: DBSession, user: User) -> list[str] | None:
+    """處理人看得到哪些系統;None = 全部(平台管理員)。"""
+    if user.is_admin:
+        return None
+    return sorted(people.handled_slugs(db, user.sub))
+
+
+def manage_tickets(
+    db: DBSession,
+    user: User,
+    *,
+    app: str | None,
+    status: str,
+    kind: str | None,
+    q: str | None,
+    page: int,
+) -> tuple[list[ManageRow], int]:
+    """處理人清單。回傳(這一頁, 總筆數)。
+
+    篩選條件全部疊在「我負責的系統」之上:帶 app=別人的系統也只會得到空清單。
+    """
+    scope = manage_scope(db, user)
+    conds = []
+    if scope is not None:
+        conds.append(Ticket.app_slug.in_(scope))
+    if app:
+        conds.append(Ticket.app_slug == app)
+    if status == "open":
+        conds.append(Ticket.status.in_(OPEN_STATUSES))
+    elif status != "all":
+        conds.append(Ticket.status == status)
+    if kind:
+        conds.append(Ticket.kind == kind)
+    if q:
+        # 參數化的 ILIKE;跳脫萬用字元,使用者打 % 不會變成「全部」
+        pattern = "%" + q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+        conds.append(Ticket.title.ilike(pattern, escape="\\"))
+
+    public = and_(
+        TicketMessage.ticket_id == Ticket.id,
+        TicketMessage.kind == "comment",
+        TicketMessage.is_internal.is_(False),
+    )
+    comment_count = select(func.count()).where(public).correlate(Ticket).scalar_subquery()
+    last_read = (
+        select(TicketRead.last_read_at)
+        .where(TicketRead.ticket_id == Ticket.id, TicketRead.user_sub == user.sub)
+        .correlate(Ticket)
+        .scalar_subquery()
+    )
+    # 處理人看得到內部備註,所以別的處理人寫的內部備註也算新動態
+    latest_other = (
+        select(func.max(TicketMessage.created_at))
+        .where(TicketMessage.ticket_id == Ticket.id, TicketMessage.author_sub != user.sub)
+        .correlate(Ticket)
+        .scalar_subquery()
+    )
+    total = db.scalar(select(func.count()).select_from(Ticket).where(*conds)) or 0
+    rows = db.execute(
+        select(Ticket, comment_count, latest_other, last_read)
+        .where(*conds)
+        .order_by(Ticket.id.desc())
+        .limit(PAGE_SIZE)
+        .offset(max(page - 1, 0) * PAGE_SIZE)
+    ).all()
+    result = [
+        ManageRow(
+            ticket=t,
+            comment_count=count,
+            unread=read is None or (latest is not None and latest > read),
+        )
+        for t, count, latest, read in rows
+    ]
+    return result, total

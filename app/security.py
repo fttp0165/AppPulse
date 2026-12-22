@@ -4,12 +4,15 @@
 姓名、email 只用來顯示。
 """
 
+import dataclasses
 import secrets
 from dataclasses import dataclass
 
 from fastapi import HTTPException, Request
+from sqlalchemy.orm import Session as DBSession
+from starlette.concurrency import run_in_threadpool
 
-from app import oidc
+from app import oidc, people
 
 
 @dataclass(frozen=True)
@@ -20,6 +23,9 @@ class User:
     username: str | None
     groups: tuple[str, ...]
     is_admin: bool
+    # 是否為任一系統的處理人(決定看不看得到「處理回報」)。每次請求從資料庫讀,
+    # 管理員移除處理人後立即生效 —— 不像 groups 要等下次登入。
+    is_handler: bool = False
 
 
 class LoginRequired(Exception):  # noqa: N818 —— 這是流程訊號,不是錯誤
@@ -54,13 +60,27 @@ async def current_user(request: Request) -> User | None:
     if not await oidc.ensure_fresh(request):
         request.session.clear()
         return None
-    return user
+    handler = await run_in_threadpool(_is_handler, request.app.state.engine, user.sub)
+    return dataclasses.replace(user, is_handler=handler)
+
+
+def _is_handler(engine, sub: str) -> bool:
+    with DBSession(engine) as db:
+        return people.is_handler(db, sub)
 
 
 async def require_user(request: Request) -> User:
     user = await current_user(request)
     if user is None:
         raise LoginRequired()
+    return user
+
+
+async def require_admin(request: Request) -> User:
+    """平台管理員才能進。不是管理員回 403(頁面存在不是祕密,不必假裝 404)。"""
+    user = await require_user(request)
+    if not user.is_admin:
+        raise HTTPException(status_code=403, detail="這一頁只有平台管理員可以使用")
     return user
 
 

@@ -43,11 +43,11 @@ ul, ol { padding-left:1.5rem; }
 <main>
 <h1>AppPulse 設計計畫書:CATS 全平台問題回報 / 功能需求中心</h1>
 <p><strong>建立日期:</strong> 2026-12-18 14:16
-<strong>最後更新:</strong> 2026-12-18 15:55
-<strong>版本:</strong> v0.3
+<strong>最後更新:</strong> 2026-12-22 09:45
+<strong>版本:</strong> v0.4
 <strong>專案:</strong> AppPulse(<code>fttp0165/AppPulse</code>)
 <strong>對應問題:</strong> Q-20261218-1416(做一個 App,讓 CATS 上每個 App 的「問題回報」都連到這裡,記錄使用者對各 Web App 的問題與功能需求;前端 HTML + Bootstrap,後端 FastAPI)
-<strong>產出日期時間:</strong> 2026-12-18 15:55 (UTC+8)(v0.1 初版約 14:19 產出)
+<strong>產出日期時間:</strong> 2026-12-22 09:45 (UTC+8)(v0.1 初版約 14:19 產出)
 <strong>性質:</strong> what / why / how 合一的設計計畫書;核可後再拆開發計畫(任務表)與規格書</p>
 <hr />
 <h2>0. 一句話</h2>
@@ -456,7 +456,7 @@ audit_log            誰在何時對哪筆做了什麼(狀態、指派、刪除)
 <td>2–3 天</td>
 </tr>
 <tr>
-<td><strong>M2 處理人</strong></td>
+<td><strong>M2 處理人</strong> ✅ 2026-12-22 完成(<code>DOCS/dev-logs/2026-12-22_M2_處理人後台.md</code>)</td>
 <td>處理人清單 / 篩選、改狀態、回覆、內部備註、新回覆徽章、管理員維護 App 與處理人</td>
 <td>處理人只看得到自己的 App(反向測試)</td>
 <td>2 天</td>
@@ -513,24 +513,24 @@ audit_log            誰在何時對哪筆做了什麼(狀態、指派、刪除)
 </tr>
 </tbody>
 </table></div>
-<p><strong>🔴 待 Benny 決定(屬契約偏離,不採預設值代決):</strong></p>
+<p><strong>契約偏離(Benny 決定,不採預設值代決):</strong></p>
 <div class="table-wrap"><table>
 <thead>
 <tr>
 <th>編號</th>
 <th>題目</th>
-<th>建議</th>
+<th>決定</th>
 <th>理由</th>
-<th>期限</th>
+<th>後續</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>Q-20261218-1416-5</td>
 <td>登入即可回報、不需開通?(偏離契約 §4 第 3 條「首登零角色 → 待開通頁」)</td>
-<td><strong>核可偏離</strong>:任何登入者都能回報;只能看自己的回報</td>
+<td>✅ <strong>核可偏離</strong>(Benny 2026-12-22):任何登入者都能回報;只能看自己的回報</td>
 <td>回報入口要是還得先開通,使用者遇到問題時就回報不了;cats-inbox 首登授 <code>reader</code> 是經核可的先例(DI-2)</td>
-<td>M3 申請 client 前</td>
+<td>M3 申請 client 時,寫進申請函並請 portal 登記在契約 §6(開通政策偏離)</td>
 </tr>
 </tbody>
 </table></div>
@@ -560,6 +560,12 @@ audit_log            誰在何時對哪筆做了什麼(狀態、指派、刪除)
 </tr>
 </thead>
 <tbody>
+<tr>
+<td>v0.4</td>
+<td>2026-12-22</td>
+<td>Benny + Claude</td>
+<td>§8 M2 標記完成;§9 Q-20261218-1416-5 Benny 核可(登入即可回報,屬契約 §4 第 3 條偏離,M3 申請時登記)(Q-20261218-1416)</td>
+</tr>
 <tr>
 <td>v0.3</td>
 <td>2026-12-18</td>

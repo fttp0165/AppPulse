@@ -59,6 +59,8 @@ class App(Base):
     sort_order: Mapped[int] = mapped_column(Integer, default=100)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
 
+    handlers: Mapped[list["AppHandler"]] = relationship(order_by="AppHandler.created_at")
+
 
 class Ticket(Base):
     __tablename__ = "tickets"
@@ -143,3 +145,48 @@ class TicketRead(Base):
     ticket_id: Mapped[int] = mapped_column(ForeignKey("tickets.id", ondelete="CASCADE"), primary_key=True)
     user_sub: Mapped[str] = mapped_column(String(64), primary_key=True)
     last_read_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class KnownUser(Base):
+    """登入過 AppPulse 的人(登入時更新)。
+
+    管理員從這裡挑處理人 —— 不必向 Keycloak 管理 API 查人,AppPulse 就不需要比
+    「一般 client」更高的權限。代價:沒登入過的人不能被指定為處理人。
+    姓名、email 是顯示用快取(契約 §4.2),授權一律看 sub。
+    """
+
+    __tablename__ = "users"
+
+    sub: Mapped[str] = mapped_column(String(64), primary_key=True)
+    name: Mapped[str] = mapped_column(String(100))
+    username: Mapped[str | None] = mapped_column(String(64))
+    email: Mapped[str | None] = mapped_column(String(200))
+    last_login_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class AppHandler(Base):
+    """某系統的處理人。沒有處理人的系統由平台管理員處理(設計計畫書 §9 -2)。"""
+
+    __tablename__ = "app_handlers"
+
+    app_slug: Mapped[str] = mapped_column(ForeignKey("apps.slug", ondelete="CASCADE"), primary_key=True)
+    user_sub: Mapped[str] = mapped_column(ForeignKey("users.sub", ondelete="CASCADE"), primary_key=True)
+    created_by_sub: Mapped[str] = mapped_column(String(64))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+    user: Mapped[KnownUser] = relationship()
+
+
+class AuditLog(Base):
+    """誰、何時、對什麼、做了什麼。只增不改;detail 不放回報內文與個資以外的必要資訊。"""
+
+    __tablename__ = "audit_log"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), index=True
+    )
+    actor_sub: Mapped[str] = mapped_column(String(64))
+    action: Mapped[str] = mapped_column(String(32))
+    target: Mapped[str] = mapped_column(String(100))
+    detail: Mapped[dict] = mapped_column(JSONB, default=dict)

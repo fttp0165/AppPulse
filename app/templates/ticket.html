@@ -36,14 +36,42 @@
   </ul>
   {% endif %}
   {% if t.source_url %}<p class="small text-secondary mt-3 mb-0">來源頁面:<a href="{{ t.source_url }}" rel="noopener noreferrer">{{ t.source_url }}</a></p>{% endif %}
+  {% if manager %}
+  {# 只給處理人:重現問題用的資訊 #}
+  <dl class="row small text-secondary mt-3 mb-0">
+    <dt class="col-sm-2">回報人</dt><dd class="col-sm-10">{{ t.reporter_name }}{% if t.reporter_email %}({{ t.reporter_email }}){% endif %}</dd>
+    <dt class="col-sm-2">瀏覽器</dt><dd class="col-sm-10">{{ t.user_agent or '(未提供)' }}</dd>
+  </dl>
+  {% endif %}
 </div></div>
+
+{% if manager %}
+<div class="card shadow-sm mb-4 border-warning-subtle"><div class="card-body p-4">
+  <h2 class="h6">處理</h2>
+  {% if status_error %}<div class="alert alert-danger">{{ status_error }}</div>{% endif %}
+  <form method="post" action="{{ base }}/t/{{ t.code }}/status" class="row g-2 align-items-end">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token(request) }}">
+    <div class="col-sm-3">
+      <label class="form-label small" for="status">狀態</label>
+      <select class="form-select" id="status" name="status">
+        {% for s in statuses %}<option value="{{ s }}" {% if t.status == s %}selected{% endif %}>{{ STATUS_LABELS[s] }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-sm-7">
+      <label class="form-label small" for="reason">處理說明(「不處理」必填,回報人看得到)</label>
+      <input class="form-control" id="reason" name="reason" maxlength="1000" value="{{ t.status_reason or '' }}">
+    </div>
+    <div class="col-sm-2"><button class="btn btn-warning w-100">更新狀態</button></div>
+  </form>
+</div></div>
+{% endif %}
 
 <h2 class="h5" id="messages">對話</h2>
 {% for m in messages %}
   {% if m.kind == 'status' %}
   <p class="small text-secondary ms-2">— {{ m.author_name }} · {{ m.created_at | tw }}:{{ m.body_html | safe }}</p>
   {% else %}
-  <div class="card mb-2 {% if m.author_sub != t.reporter_sub %}border-primary-subtle{% endif %}"><div class="card-body py-2">
+  <div class="card mb-2 {% if m.is_internal %}border-warning bg-warning-subtle{% elif m.author_sub != t.reporter_sub %}border-primary-subtle{% endif %}"><div class="card-body py-2">
     <div class="small text-secondary mb-1">{{ m.author_name }}{% if m.author_sub != t.reporter_sub %}(處理人){% endif %} · {{ m.created_at | tw }}{% if m.is_internal %} · <span class="badge text-bg-warning">內部備註</span>{% endif %}</div>
     <div>{{ m.body_html | safe }}</div>
   </div></div>
@@ -55,8 +83,14 @@
 <form method="post" action="{{ base }}/t/{{ t.code }}/messages" class="mt-3">
   <input type="hidden" name="csrf_token" value="{{ csrf_token(request) }}">
   {% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
-  <label class="form-label" for="body">留言</label>
+  <label class="form-label" for="body">{% if manager %}回覆{% else %}留言{% endif %}</label>
   <textarea class="form-control mb-2" id="body" name="body" rows="3" maxlength="5000" required>{{ body or '' }}</textarea>
-  <button class="btn btn-primary">送出留言</button>
+  {% if manager %}
+  <div class="form-check mb-2">
+    <input class="form-check-input" type="checkbox" id="internal" name="internal" value="true">
+    <label class="form-check-label" for="internal">內部備註(回報人看不到)</label>
+  </div>
+  {% endif %}
+  <button class="btn btn-primary">{% if manager %}送出{% else %}送出留言{% endif %}</button>
 </form>
 {% endblock %}

@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}處理回報{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">處理回報 <small class="text-secondary fs-6">{% if user.is_admin %}(全部系統){% else %}(我負責的系統){% endif %}</small></h1>
+
+<form method="get" action="{{ base }}/manage/" class="card card-body shadow-sm mb-3">
+  <div class="row g-2 align-items-end">
+    <div class="col-md-3">
+      <label class="form-label small" for="f-app">系統</label>
+      <select class="form-select" id="f-app" name="app">
+        <option value="">全部</option>
+        {% for a in apps %}<option value="{{ a.slug }}" {% if filters.app == a.slug %}selected{% endif %}>{{ a.name_zh }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small" for="f-status">狀態</label>
+      <select class="form-select" id="f-status" name="status">
+        <option value="open" {% if filters.status == 'open' %}selected{% endif %}>未結案</option>
+        <option value="all" {% if filters.status == 'all' %}selected{% endif %}>全部</option>
+        {% for s in statuses %}<option value="{{ s }}" {% if filters.status == s %}selected{% endif %}>{{ STATUS_LABELS[s] }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small" for="f-kind">類型</label>
+      <select class="form-select" id="f-kind" name="kind">
+        <option value="">全部</option>
+        {% for k, label in KIND_LABELS.items() %}<option value="{{ k }}" {% if filters.kind == k %}selected{% endif %}>{{ label }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small" for="f-q">標題關鍵字</label>
+      <input class="form-control" id="f-q" name="q" value="{{ filters.q }}" maxlength="100">
+    </div>
+    <div class="col-md-2"><button class="btn btn-primary w-100">篩選</button></div>
+  </div>
+</form>
+
+<div class="card shadow-sm"><div class="card-body p-0">
+  {% if rows %}
+  <div class="table-responsive">
+    <table class="table table-hover align-middle small mb-0">
+      <thead class="table-light">
+        <tr><th class="ps-3">編號</th><th>日期</th><th>系統</th><th>類型</th><th>標題</th><th>回報人</th><th>狀態</th></tr>
+      </thead>
+      <tbody>
+      {% for r in rows %}
+        <tr>
+          <td class="ps-3 text-nowrap"><a href="{{ base }}/t/{{ r.ticket.code }}" class="font-monospace">{{ r.ticket.code }}</a></td>
+          <td class="text-nowrap">{{ r.ticket.created_at | tw("%Y/%m/%d") }}</td>
+          <td>{{ r.ticket.app.name_zh }}</td>
+          <td class="text-nowrap">{{ KIND_LABELS[r.ticket.kind] }}</td>
+          <td>
+            <a href="{{ base }}/t/{{ r.ticket.code }}" class="text-body">{{ r.ticket.title }}</a>
+            {% if r.unread %}<span class="badge text-bg-danger">新留言</span>{% endif %}
+            <span class="badge text-bg-light border">對話 {{ r.comment_count }}</span>
+          </td>
+          <td>{{ r.ticket.reporter_name }}</td>
+          <td class="text-nowrap"><span class="badge text-bg-{{ STATUS_BADGES[r.ticket.status] }}">{{ STATUS_LABELS[r.ticket.status] }}</span></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p class="text-secondary p-4 mb-0">沒有符合條件的回報。</p>
+  {% endif %}
+</div></div>
+
+<div class="d-flex justify-content-between align-items-center mt-3 small text-secondary">
+  <span>共 {{ total }} 筆</span>
+  {% if pages > 1 %}
+  <nav aria-label="分頁"><ul class="pagination pagination-sm mb-0">
+    {% for p in range(1, pages + 1) %}
+    <li class="page-item {% if p == page %}active{% endif %}">
+      <a class="page-link" href="{{ base }}/manage/?app={{ filters.app | urlencode }}&status={{ filters.status }}&kind={{ filters.kind }}&q={{ filters.q | urlencode }}&page={{ p }}">{{ p }}</a>
+    </li>
+    {% endfor %}
+  </ul></nav>
+  {% endif %}
+</div>
+{% endblock %}
