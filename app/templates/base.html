@@ -15,7 +15,7 @@
       <a class="fw-bold text-decoration-none" href="{{ base }}/">AppPulse 問題回報</a>
       {% if dev_login %}<span class="badge text-bg-danger">開發模式</span>{% endif %}
       <div class="ms-auto d-flex align-items-center gap-3 small">
-        {% if user and (user.is_handler or user.is_admin) %}<a href="{{ base }}/manage/">處理回報</a>{% endif %}
+        {% if user and (user.is_handler or user.is_admin) %}<a href="{{ base }}/manage/">處理回報</a><a href="{{ base }}/stats/">統計</a>{% endif %}
         {% if user and user.is_admin %}<a href="{{ base }}/admin/apps">系統管理</a>{% endif %}
         <a href="{{ base }}/help">使用教學</a>
         {% if user %}

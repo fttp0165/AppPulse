@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% block title %}統計{% endblock %}
+{% block content %}
+<h1 class="h3 mb-3">統計 <small class="text-secondary fs-6">{% if user.is_admin %}(全部系統){% else %}(我負責的系統){% endif %}</small></h1>
+
+<form method="get" action="{{ base }}/stats/" class="row g-2 align-items-end mb-3">
+  <div class="col-sm-6 col-md-4">
+    <label class="form-label small" for="s-app">系統</label>
+    <select class="form-select" id="s-app" name="app">
+      <option value="">全部</option>
+      {% for a in apps %}<option value="{{ a.slug }}" {% if app == a.slug %}selected{% endif %}>{{ a.name_zh }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="col-auto"><button class="btn btn-primary">套用</button></div>
+</form>
+
+{# 四個數字 + 首次回覆:數字本身就是答案,不畫成圖 #}
+{% set s = stats.summary %}
+<div class="row g-3 mb-3">
+  <div class="col-6 col-lg"><div class="card shadow-sm h-100"><div class="card-body">
+    <div class="small text-secondary">目前未結案</div>
+    <div class="display-6">{{ s.open_count }}</div>
+    <a class="small" href="{{ base }}/manage/{% if app %}?app={{ app }}{% endif %}">看清單</a>
+  </div></div></div>
+  <div class="col-6 col-lg"><div class="card shadow-sm h-100"><div class="card-body">
+    <div class="small text-secondary">其中還沒人回(新回報)</div>
+    <div class="display-6">{{ s.new_count }}</div>
+  </div></div></div>
+  <div class="col-6 col-lg"><div class="card shadow-sm h-100"><div class="card-body">
+    <div class="small text-secondary">近 30 天新增</div>
+    <div class="display-6">{{ s.created_30d }}</div>
+  </div></div></div>
+  <div class="col-6 col-lg"><div class="card shadow-sm h-100"><div class="card-body">
+    <div class="small text-secondary">近 30 天結案</div>
+    <div class="display-6">{{ s.closed_30d }}</div>
+  </div></div></div>
+  <div class="col-12 col-lg"><div class="card shadow-sm h-100"><div class="card-body">
+    <div class="small text-secondary">首次回覆(中位數)</div>
+    {% if s.first_reply_median_hours is not none %}
+    <div class="display-6">{{ "%.1f" | format(s.first_reply_median_hours) }}<span class="fs-6"> 小時</span></div>
+    <div class="small text-secondary">近 30 天新增、已有人回的 {{ s.first_reply_sample }} 筆</div>
+    {% else %}
+    <div class="display-6">—</div>
+    <div class="small text-secondary">近 30 天沒有已回覆的回報</div>
+    {% endif %}
+  </div></div></div>
+</div>
+
+<div class="card shadow-sm mb-3"><div class="card-body">
+  <h2 class="h6 mb-2">近 12 週:每週新增與結案</h2>
+  <div class="small mb-2" aria-hidden="true">
+    <span class="legend-swatch" style="background:#257de0"></span> 新增
+    <span class="legend-swatch ms-3" style="background:#f47230"></span> 結案
+    <span class="text-secondary ms-3">滑過圓點看件數;結案 = 目前已結案的回報最後一次改狀態的那週</span>
+  </div>
+  {{ chart | safe }}
+  <details class="mt-2">
+    <summary class="small">看表格</summary>
+    <table class="table table-sm small mt-2 mb-0 week-table">
+      <thead class="table-light"><tr><th>週(週一起)</th><th class="text-end">新增</th><th class="text-end">結案</th></tr></thead>
+      <tbody>
+      {% for w in stats.weeks %}
+        <tr><td>{{ w.start.strftime("%Y/%m/%d") }}{% if loop.last %} <span class="text-secondary">(本週,算到現在)</span>{% endif %}</td><td class="text-end">{{ w.created }}</td><td class="text-end">{{ w.closed }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </details>
+</div></div>
+
+<div class="card shadow-sm"><div class="card-body p-0">
+  <div class="table-responsive">
+    <table class="table align-middle small mb-0">
+      <thead class="table-light">
+        <tr><th class="ps-3">系統</th>{% for st in statuses %}<th class="text-end">{{ STATUS_LABELS[st] }}</th>{% endfor %}<th class="text-end pe-3">最久未結案</th></tr>
+      </thead>
+      <tbody>
+      {% for r in stats.apps %}
+        <tr>
+          <td class="ps-3"><a href="{{ base }}/stats/?app={{ r.slug }}">{{ r.name }}</a></td>
+          {% for st in statuses %}<td class="text-end">{{ r.counts[st] }}</td>{% endfor %}
+          <td class="text-end pe-3">{% if r.oldest_open_days is not none %}{{ r.oldest_open_days }} 天{% else %}—{% endif %}</td>
+        </tr>
+      {% else %}
+        <tr><td class="ps-3 text-secondary" colspan="6">沒有可顯示的系統</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div></div>
+{% endblock %}

@@ -1,11 +1,11 @@
 # AppPulse 部署手冊(首次上線、更新、回滾)
 
 **建立日期:** 2026-12-22 10:12
-**最後更新:** 2026-12-22 10:12
-**版本:** v1.0
+**最後更新:** 2026-12-22 12:11
+**版本:** v1.1
 **對應問題:** Q-20261218-1416(M3 上線)
 **產出日期時間:** 2026-12-22 10:12 (UTC+8)
-**適用版本:** AppPulse 0.3.0;cats-portal 分支 `claude/sso-apppulse`(合併進 main 之後以 main 為準)
+**適用版本:** AppPulse 0.4.0 起;cats-portal 分支 `claude/sso-apppulse`(合併進 main 之後以 main 為準)
 
 ---
 
@@ -134,7 +134,7 @@ docker network inspect cats-edge --format '{{range .Containers}}{{.Name}} {{end}
 預期:
 
 1. 第一行印出一個 IP 和 `apppulse-web`。
-2. 第二行 `{"status":"ok","version":"0.3.0","db":"ok"}`。
+2. 第二行 `{"status":"ok","version":"0.4.0","db":"ok"}`(version 是你部署的那一版;`.env` 的 `APPPULSE_VERSION` 要與它一致)。
 3. 第三行**只有** `apppulse-web`。出現 `apppulse-pg` = 資料庫上了共用網,**停下來**,那違反容器紅線。
 
 🔴 **三行的輸出原文貼回給 Claude。** 它們要補進 gateway 段落的註解與 `tests/test_skeleton.sh` 的 `KNOWN`(portal 的規矩:先驗過才加)。
@@ -274,4 +274,5 @@ cd /opt/apppulse && git log --oneline -5
 
 | 版本 | 日期 | 修改人 | 摘要 |
 |---|---|---|---|
+| v1.1 | 2026-12-22 | Benny + Claude | 適用版本改 0.4.0(M4a 統計儀表板)(Q-20261218-1416) |
 | v1.0 | 2026-12-22 | Benny + Claude | 初版:首次上線 A–E、更新、備份、回滾(Q-20261218-1416) |

@@ -19,7 +19,7 @@ from fastapi.templating import Jinja2Templates
 from app import __version__, labels, oidc
 from app.config import Settings
 from app.db import make_engine
-from app.routes import admin, auth, health, tickets
+from app.routes import admin, auth, health, stats, tickets
 from app.security import LoginRequired, csrf_token
 from app.sessions import SessionMiddleware
 
@@ -72,6 +72,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     router.include_router(auth.router)
     router.include_router(tickets.router)
     router.include_router(admin.router)
+    router.include_router(stats.router)
     app.include_router(router)
 
     app.mount(f"{base}/static", StaticFiles(directory=HERE / "static"), name="static")

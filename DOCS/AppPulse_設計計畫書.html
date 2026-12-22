@@ -43,8 +43,8 @@ ul, ol { padding-left:1.5rem; }
 <main>
 <h1>AppPulse 設計計畫書:CATS 全平台問題回報 / 功能需求中心</h1>
 <p><strong>建立日期:</strong> 2026-12-18 14:16
-<strong>最後更新:</strong> 2026-12-22 10:15
-<strong>版本:</strong> v0.5
+<strong>最後更新:</strong> 2026-12-22 12:11
+<strong>版本:</strong> v0.6
 <strong>專案:</strong> AppPulse(<code>fttp0165/AppPulse</code>)
 <strong>對應問題:</strong> Q-20261218-1416(做一個 App,讓 CATS 上每個 App 的「問題回報」都連到這裡,記錄使用者對各 Web App 的問題與功能需求;前端 HTML + Bootstrap,後端 FastAPI)
 <strong>產出日期時間:</strong> 2026-12-22 09:45 (UTC+8)(v0.1 初版約 14:19 產出)
@@ -468,7 +468,7 @@ audit_log            誰在何時對哪筆做了什麼(狀態、指派、刪除)
 <td>1 天 + 低峰窗口</td>
 </tr>
 <tr>
-<td><strong>M4 擴充</strong></td>
+<td><strong>M4 擴充</strong> 🔨 統計儀表板 ✅ 2026-12-22(M4a,<code>DOCS/dev-logs/2026-12-22_M4a_統計儀表板.md</code>);站內信等 cats-inbox 推送憑證、換連結等 M3 上線、浮動鈕暫緩(§6.2)</td>
 <td>站內信通知(cats-inbox 推送 API)、各 App 換連結、浮動鈕、統計儀表板</td>
 <td>逐 App</td>
 <td>各 App 0.5 小時(只換連結)</td>
@@ -560,6 +560,12 @@ audit_log            誰在何時對哪筆做了什麼(狀態、指派、刪除)
 </tr>
 </thead>
 <tbody>
+<tr>
+<td>v0.6</td>
+<td>2026-12-22</td>
+<td>Benny + Claude</td>
+<td>§8 M4:統計儀表板(M4a)完成,<code>/feedback/stats/</code>,版本 0.4.0(Q-20261218-1416)</td>
+</tr>
 <tr>
 <td>v0.5</td>
 <td>2026-12-22</td>

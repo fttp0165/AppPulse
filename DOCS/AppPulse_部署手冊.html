@@ -43,11 +43,11 @@ ul, ol { padding-left:1.5rem; }
 <main>
 <h1>AppPulse 部署手冊(首次上線、更新、回滾)</h1>
 <p><strong>建立日期:</strong> 2026-12-22 10:12
-<strong>最後更新:</strong> 2026-12-22 10:12
-<strong>版本:</strong> v1.0
+<strong>最後更新:</strong> 2026-12-22 12:11
+<strong>版本:</strong> v1.1
 <strong>對應問題:</strong> Q-20261218-1416(M3 上線)
 <strong>產出日期時間:</strong> 2026-12-22 10:12 (UTC+8)
-<strong>適用版本:</strong> AppPulse 0.3.0;cats-portal 分支 <code>claude/sso-apppulse</code>(合併進 main 之後以 main 為準)</p>
+<strong>適用版本:</strong> AppPulse 0.4.0 起;cats-portal 分支 <code>claude/sso-apppulse</code>(合併進 main 之後以 main 為準)</p>
 <hr />
 <h2>0. 一張圖看順序</h2>
 <pre><code> 🟦 cats-portal(/opt/cats-portal)          🟨 AppPulse(/opt/apppulse)
@@ -153,7 +153,7 @@ ul, ol { padding-left:1.5rem; }
 <p>預期:</p>
 <ol>
 <li>第一行印出一個 IP 和 <code>apppulse-web</code>。</li>
-<li>第二行 <code>{"status":"ok","version":"0.3.0","db":"ok"}</code>。</li>
+<li>第二行 <code>{"status":"ok","version":"0.4.0","db":"ok"}</code>(version 是你部署的那一版;<code>.env</code> 的 <code>APPPULSE_VERSION</code> 要與它一致)。</li>
 <li>第三行<strong>只有</strong> <code>apppulse-web</code>。出現 <code>apppulse-pg</code> = 資料庫上了共用網,<strong>停下來</strong>,那違反容器紅線。</li>
 </ol>
 <p>🔴 <strong>三行的輸出原文貼回給 Claude。</strong> 它們要補進 gateway 段落的註解與 <code>tests/test_skeleton.sh</code> 的 <code>KNOWN</code>(portal 的規矩:先驗過才加)。</p>
@@ -315,6 +315,12 @@ ul, ol { padding-left:1.5rem; }
 </tr>
 </thead>
 <tbody>
+<tr>
+<td>v1.1</td>
+<td>2026-12-22</td>
+<td>Benny + Claude</td>
+<td>適用版本改 0.4.0(M4a 統計儀表板)(Q-20261218-1416)</td>
+</tr>
 <tr>
 <td>v1.0</td>
 <td>2026-12-22</td>

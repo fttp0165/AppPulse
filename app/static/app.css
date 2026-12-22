@@ -3,3 +3,8 @@ body { font-family: "Noto Sans TC", "Microsoft JhengHei", system-ui, sans-serif;
 #editor { min-height: 14rem; }
 .attachment-thumb { max-width: 12rem; max-height: 8rem; object-fit: contain; display: block; }
 .rendered-body { font-size: 1rem; }
+
+/* 統計頁圖例的色塊(M4a);顏色寫在 HTML 上,跟 SVG 線色同一處來源 app/stats.py */
+.legend-swatch { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -1px; }
+.trend-chart { max-width: 760px; display: block; }
+.week-table { max-width: 420px; }
