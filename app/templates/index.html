@@ -9,15 +9,17 @@
 </nav>
 <h1 class="h3 mb-4">問題回報 / 功能需求 <small class="text-secondary fs-6">(Feedback)</small></h1>
 
+{# UI-1(Q-20261218-1416):Benny 指定上下疊 —— 表單在上、我送出的回報在下,兩張都佔滿寬度。
+   左右並排時表單只有 5/12 寬,標題與說明欄擠成窄條。tests/test_pages.py 釘住這個版面。 #}
 <div class="row g-4">
-  <div class="col-lg-5">
+  <div class="col-12">
     <div class="card shadow-sm"><div class="card-body p-4">
       {% if errors %}
       <div class="alert alert-danger" role="alert">
         <ul class="mb-0">{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul>
       </div>
       {% endif %}
-      <form id="report-form" method="post" action="{{ base }}/tickets" enctype="multipart/form-data">
+      <form id="report-form" data-confirm="report" method="post" action="{{ base }}/tickets" enctype="multipart/form-data">
         <input type="hidden" name="csrf_token" value="{{ csrf_token(request) }}">
         <input type="hidden" name="source_url" value="{{ form.source_url }}">
         <input type="hidden" name="body_html" id="body_html" value="{{ form.body_html }}">
@@ -57,32 +59,69 @@
     </div></div>
   </div>
 
-  <div class="col-lg-7">
-    <div class="card shadow-sm"><div class="card-body p-4">
+  <div class="col-12">
+    <div class="card shadow-sm" id="mine"><div class="card-body p-4">
       <h2 class="h5 mb-3">我送出的回報</h2>
-      {% if rows %}
-      <div class="table-responsive">
-        <table class="table table-hover align-middle small mb-0">
-          <thead class="table-light">
-            <tr><th>編號</th><th>日期</th><th>系統</th><th>類型</th><th>標題</th><th>狀態</th></tr>
-          </thead>
-          <tbody>
-          {% for r in rows %}
-            <tr>
-              <td class="text-nowrap"><a href="{{ base }}/t/{{ r.ticket.code }}" class="font-monospace">{{ r.ticket.code }}</a></td>
-              <td class="text-nowrap">{{ r.ticket.created_at | tw("%Y/%m/%d") }}</td>
-              <td>{{ r.ticket.app.name_zh }}</td>
-              <td class="text-nowrap">{{ KIND_LABELS[r.ticket.kind] }}</td>
-              <td>
-                <a href="{{ base }}/t/{{ r.ticket.code }}" class="text-body">{{ r.ticket.title }}</a>
-                {% if r.has_new_reply %}<span class="badge text-bg-danger">新回覆</span>{% endif %}
-                <span class="badge text-bg-light border">對話 {{ r.comment_count }}</span>
-              </td>
-              <td class="text-nowrap"><span class="badge text-bg-{{ STATUS_BADGES[r.ticket.status] }}">{{ STATUS_LABELS[r.ticket.status] }}</span></td>
-            </tr>
-          {% endfor %}
-          </tbody>
-        </table>
+      {% if all_count %}
+      {# UI-2:依系統分頁。用一般連結(?sys=)而不是 JS 切換:重新整理、回上一頁、分享網址都留在同一個分頁 #}
+      <ul class="nav nav-tabs mb-3 flex-nowrap overflow-x-auto">
+        <li class="nav-item"><a class="nav-link text-nowrap{% if not sys %} active{% endif %}" href="{{ base }}/#mine"{% if not sys %} aria-current="page"{% endif %}>全部 <span class="badge rounded-pill text-bg-light border">{{ all_count }}</span></a></li>
+        {% for tab in tabs %}
+        <li class="nav-item"><a class="nav-link text-nowrap{% if sys == tab.slug %} active{% endif %}" href="{{ base }}/?sys={{ tab.slug }}#mine"{% if sys == tab.slug %} aria-current="page"{% endif %}>{{ tab.name }} <span class="badge rounded-pill text-bg-light border">{{ tab.count }}</span></a></li>
+        {% endfor %}
+      </ul>
+      <p class="small text-secondary">點一筆展開,可以看處理人的回覆、直接補充說明。</p>
+      {# UI-2:每一筆是 <details>,不靠 JS 也能展開;JS 只負責展開時告訴伺服器「看過了」 #}
+      <div class="mine-list">
+      {% for r in rows %}
+        {% set t = r.ticket %}
+        <details class="mine-item border rounded mb-2 bg-white" id="{{ t.code }}" data-code="{{ t.code }}"{% if open_code == t.code %} open{% endif %}>
+          <summary class="d-flex flex-wrap align-items-center gap-2 px-3 py-2">
+            <span class="font-monospace small">{{ t.code }}</span>
+            <span class="small text-secondary text-nowrap">{{ t.created_at | tw("%Y/%m/%d") }}</span>
+            {% if not sys %}<span class="badge text-bg-light border">{{ t.app.name_zh }}</span>{% endif %}
+            <span class="small text-secondary text-nowrap">{{ KIND_LABELS[t.kind] }}</span>
+            <span class="fw-medium me-auto">{{ t.title }}</span>
+            {% if r.has_new_reply %}<span class="badge text-bg-danger new-reply">新回覆</span>{% endif %}
+            <span class="badge text-bg-light border">對話 {{ r.comment_count }}</span>
+            <span class="badge text-bg-{{ STATUS_BADGES[t.status] }}">{{ STATUS_LABELS[t.status] }}</span>
+          </summary>
+          <div class="px-3 pb-3 border-top pt-3">
+            {# body_html 寫入時已消毒(app/sanitize.py),這裡才能用 safe #}
+            <div class="ql-snow"><div class="ql-editor p-0 rendered-body">{{ t.body_html | safe }}</div></div>
+            {% if t.attachments %}
+            <p class="small mt-2 mb-0">附件:{% for a in t.attachments %}<a href="{{ base }}/attachments/{{ a.id }}" target="_blank" rel="noopener">{{ a.filename }}</a>{% if not loop.last %}、{% endif %}{% endfor %}</p>
+            {% endif %}
+            {% if t.status_reason %}<div class="alert alert-secondary mt-3 mb-0 py-2">處理說明:{{ t.status_reason }}</div>{% endif %}
+
+            <h3 class="h6 mt-3">對話</h3>
+            {% for m in r.messages %}
+              {% if m.kind == 'status' %}
+              <p class="small text-secondary ms-2 mb-1">— {{ m.author_name }} · {{ m.created_at | tw }}:{{ m.body_html | safe }}</p>
+              {% else %}
+              <div class="card mb-2 {% if m.author_sub != t.reporter_sub %}border-primary-subtle{% endif %}"><div class="card-body py-2">
+                <div class="small text-secondary mb-1">{{ m.author_name }}{% if m.author_sub != t.reporter_sub %}(處理人){% endif %} · {{ m.created_at | tw }}</div>
+                <div>{{ m.body_html | safe }}</div>
+              </div></div>
+              {% endif %}
+            {% else %}
+            <p class="small text-secondary">還沒有對話。</p>
+            {% endfor %}
+
+            <form method="post" action="{{ base }}/t/{{ t.code }}/messages" class="mt-2" data-confirm="reply">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token(request) }}">
+              <input type="hidden" name="back" value="home">
+              <input type="hidden" name="sys" value="{{ sys }}">
+              <label class="form-label small" for="reply-{{ t.code }}">回覆 / 補充說明</label>
+              <textarea class="form-control mb-2" id="reply-{{ t.code }}" name="body" rows="2" maxlength="5000" required></textarea>
+              <div class="d-flex gap-2">
+                <button class="btn btn-primary btn-sm px-3">送出回覆</button>
+                <a class="btn btn-link btn-sm" href="{{ base }}/t/{{ t.code }}">開啟完整頁面</a>
+              </div>
+            </form>
+          </div>
+        </details>
+      {% endfor %}
       </div>
       {% else %}
       <p class="text-secondary mb-0">還沒有送出過回報。</p>
@@ -90,8 +129,21 @@
     </div></div>
   </div>
 </div>
+
+{# UI-2:送出前確認。用原生 <dialog>(本站沒有載 Bootstrap 的 JS;CSP 也不允許 inline script) #}
+<dialog id="confirm-dialog" class="confirm-dialog border rounded shadow p-0" aria-labelledby="confirm-title">
+  <form method="dialog" class="p-4">
+    <h2 class="h5" id="confirm-title">確定送出?</h2>
+    <div id="confirm-body" class="small mb-3"></div>
+    <div class="d-flex justify-content-end gap-2">
+      <button class="btn btn-outline-secondary" value="cancel">取消</button>
+      <button class="btn btn-primary" value="ok" id="confirm-ok">確定送出</button>
+    </div>
+  </form>
+</dialog>
 {% endblock %}
 {% block scripts %}
 <script src="{{ base }}/static/vendor/quill/quill.js"></script>
 <script src="{{ base }}/static/js/report-form.js"></script>
+<script src="{{ base }}/static/js/my-tickets.js"></script>
 {% endblock %}

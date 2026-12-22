@@ -8,6 +8,7 @@ from urllib.parse import urlsplit
 from sqlalchemy import and_, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session as DBSession
+from sqlalchemy.orm import selectinload
 
 from app import people
 from app.models import App, Ticket, TicketMessage, TicketRead
@@ -68,6 +69,27 @@ class TicketRow:
     ticket: Ticket
     comment_count: int
     has_new_reply: bool
+    # UI-2:首頁展開時顯示的對話。🔴 已濾掉內部備註 —— 這一列是給回報人看的
+    messages: list[TicketMessage]
+
+
+@dataclass
+class Tab:
+    """「我送出的回報」的一個系統分頁。"""
+
+    slug: str
+    name: str
+    count: int
+
+
+def tabs_for(rows: list["TicketRow"]) -> list[Tab]:
+    """我回報過的系統,依系統清單的排序;沒回報過的系統不出分頁(避免一排空分頁)。"""
+    seen: dict[str, tuple[App, int]] = {}
+    for r in rows:
+        app, n = seen.get(r.ticket.app_slug, (r.ticket.app, 0))
+        seen[r.ticket.app_slug] = (app, n + 1)
+    ordered = sorted(seen.values(), key=lambda x: (x[0].sort_order, x[0].slug))
+    return [Tab(slug=a.slug, name=a.name_zh, count=n) for a, n in ordered]
 
 
 def my_tickets(db: DBSession, user: User) -> list[TicketRow]:
@@ -99,12 +121,15 @@ def my_tickets(db: DBSession, user: User) -> list[TicketRow]:
         .where(Ticket.reporter_sub == user.sub)
         .order_by(Ticket.id.desc())
         .limit(200)
+        # 首頁要展開每一筆(說明、附件、對話),一次撈齊,不要每列各查一次
+        .options(selectinload(Ticket.messages), selectinload(Ticket.attachments), selectinload(Ticket.app))
     ).all()
     return [
         TicketRow(
             ticket=t,
             comment_count=count,
             has_new_reply=latest is not None and (read is None or latest > read),
+            messages=[m for m in t.messages if not m.is_internal],
         )
         for t, count, latest, read in rows
     ]

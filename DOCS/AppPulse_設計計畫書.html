@@ -43,8 +43,8 @@ ul, ol { padding-left:1.5rem; }
 <main>
 <h1>AppPulse 設計計畫書:CATS 全平台問題回報 / 功能需求中心</h1>
 <p><strong>建立日期:</strong> 2026-12-18 14:16
-<strong>最後更新:</strong> 2026-12-22 12:11
-<strong>版本:</strong> v0.6
+<strong>最後更新:</strong> 2026-12-22 14:13
+<strong>版本:</strong> v0.7
 <strong>專案:</strong> AppPulse(<code>fttp0165/AppPulse</code>)
 <strong>對應問題:</strong> Q-20261218-1416(做一個 App,讓 CATS 上每個 App 的「問題回報」都連到這裡,記錄使用者對各 Web App 的問題與功能需求;前端 HTML + Bootstrap,後端 FastAPI)
 <strong>產出日期時間:</strong> 2026-12-22 09:45 (UTC+8)(v0.1 初版約 14:19 產出)
@@ -124,8 +124,8 @@ ul, ol { padding-left:1.5rem; }
  [問題回報] 連結 ──────────────────→  /feedback/new?app=rfwo&amp;from=&lt;目前網址&gt;
                                          │ 未登入 → Keycloak SSO(多半已登入,無感)
                                          ▼
-                                       左:回報表單(系統已預選 rfwo、來源網址自動帶入)
-                                       右:我送出的回報(全部系統,可篩選)
+                                       上:回報表單(系統已預選 rfwo、來源網址自動帶入;送出前確認)
+                                       下:我送出的回報(依系統分頁;點一筆展開、直接回覆)
                                          │ 送出
                                          ▼
                                        FB-000044 建立 ─→ 通知該 App 處理人(站內信,M3)
@@ -144,7 +144,7 @@ ul, ol { padding-left:1.5rem; }
 <tbody>
 <tr>
 <td><code>/feedback/</code></td>
-<td>首頁 = 新增回報(左)+ 我送出的回報(右)</td>
+<td>首頁 = 新增回報(上)+ 我送出的回報(下,依系統分頁 <code>?sys=</code>、展開可回覆;UI-1 / UI-2,2026-12-22)</td>
 <td>截圖整頁</td>
 </tr>
 <tr>
@@ -560,6 +560,12 @@ audit_log            誰在何時對哪筆做了什麼(狀態、指派、刪除)
 </tr>
 </thead>
 <tbody>
+<tr>
+<td>v0.7</td>
+<td>2026-12-22</td>
+<td>Benny + Claude</td>
+<td>§3 首頁改上下疊、我送出的回報依系統分頁與展開回覆、送出前確認(UI-1 / UI-2,版本 0.5.0;Q-20261218-1416)</td>
+</tr>
 <tr>
 <td>v0.6</td>
 <td>2026-12-22</td>

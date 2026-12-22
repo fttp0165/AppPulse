@@ -1,10 +1,11 @@
 """回報人的頁面:新增回報、我送出的回報、單筆頁與留言、附件下載。"""
 
 import logging
+import re
 from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
-from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
+from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse, Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session as DBSession
 from sqlalchemy.orm import selectinload
@@ -19,6 +20,9 @@ log = logging.getLogger(__name__)
 TITLE_MAX = 100
 COMMENT_MAX = 5000
 REASON_MAX = 1000
+# UI-2:首頁分頁與展開用的參數。只收這兩種形狀,其他一律當沒給 —— 它們會被放回轉址網址與頁面裡
+SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,39}$")
+CODE_RE = re.compile(r"^FB-\d{6}$")
 
 
 def get_db(request: Request):
@@ -30,7 +34,13 @@ def _render(request: Request, name: str, status: int = 200, **ctx) -> HTMLRespon
     return request.app.state.templates.TemplateResponse(request, name, ctx, status_code=status)
 
 
-def _home(request, db, user, *, form=None, errors=None, status=200, app_slug=None, source=None):
+def _home(
+    request, db, user, *, form=None, errors=None, status=200, app_slug=None, source=None, sys="", open_code=""
+):
+    """首頁:回報表單 + 我送出的回報(依系統分頁,UI-2)。
+
+    sys = 目前的分頁(系統 slug);不在我的分頁裡就當「全部」。open_code = 要預先展開的那一筆(回覆後回來時用)。
+    """
     apps = tickets.active_apps(db)
     form = form or {
         "app": app_slug or "",
@@ -39,6 +49,11 @@ def _home(request, db, user, *, form=None, errors=None, status=200, app_slug=Non
         "body_html": "",
         "source_url": source or "",
     }
+    rows = tickets.my_tickets(db, user)
+    tabs = tickets.tabs_for(rows)
+    if sys not in {t.slug for t in tabs}:
+        sys = ""
+    shown = [r for r in rows if r.ticket.app_slug == sys] if sys else rows
     return _render(
         request,
         "index.html",
@@ -47,13 +62,23 @@ def _home(request, db, user, *, form=None, errors=None, status=200, app_slug=Non
         apps=apps,
         form=form,
         errors=errors or [],
-        rows=tickets.my_tickets(db, user),
+        rows=shown,
+        all_count=len(rows),
+        tabs=tabs,
+        sys=sys,
+        open_code=open_code if CODE_RE.match(open_code or "") else "",
     )
 
 
 @router.get("/", response_class=HTMLResponse)
-def index(request: Request, user: User = Depends(require_user), db: DBSession = Depends(get_db)):
-    return _home(request, db, user)
+def index(
+    request: Request,
+    sys: str = "",
+    open: str = "",  # noqa: A002 —— 網址參數名稱,與畫面上的「展開」對應
+    user: User = Depends(require_user),
+    db: DBSession = Depends(get_db),
+):
+    return _home(request, db, user, sys=sys, open_code=open)
 
 
 @router.get("/new", response_class=HTMLResponse)
@@ -199,6 +224,8 @@ def add_message(
     code: str,
     body: str = Form(""),
     internal: bool = Form(False),
+    back: str = Form(""),
+    sys: str = Form(""),
     user: User = Depends(require_user),
     db: DBSession = Depends(get_db),
 ):
@@ -231,7 +258,26 @@ def add_message(
     db.flush()
     tickets.mark_read(db, ticket.id, user.sub)
     db.commit()
+    if back == "home":
+        # UI-2:從首頁展開處回覆 → 回到同一個分頁、那一筆保持展開。
+        # sys 只收 slug 的形狀:它會被放進 Location,不能讓外部網址或換行字元混進來
+        query = f"sys={sys}&" if SLUG_RE.match(sys) else ""
+        return RedirectResponse(f"{base}/?{query}open={ticket.code}#{ticket.code}", status_code=303)
     return RedirectResponse(f"{base}/t/{ticket.code}#messages", status_code=303)
+
+
+@router.post("/t/{code}/read", dependencies=[Depends(verify_csrf)])
+def mark_ticket_read(
+    code: str, user: User = Depends(require_user), db: DBSession = Depends(get_db)
+) -> Response:
+    """首頁展開一筆 = 看過了:清掉「新回覆」徽章(UI-2)。
+
+    與單筆頁同一套可見性:看不到的回報一律 404(不洩漏編號存在與否)。
+    """
+    ticket = _load_visible(db, code, user)
+    tickets.mark_read(db, ticket.id, user.sub)
+    db.commit()
+    return Response(status_code=204)
 
 
 def _change_status(db, ticket, user, new_status, *, reason=None, note=None):

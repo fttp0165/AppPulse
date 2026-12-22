@@ -49,3 +49,26 @@ def test_index_after_login_shows_form_and_list(dev_client):
     assert 'action="/feedback/tickets"' in html
     assert "我送出的回報" in html
     assert "測試甲" in html
+
+
+@requires_db
+def test_index_stacks_form_above_my_tickets(dev_client):
+    """UI-1(Q-20261218-1416):Benny 要上下疊 —— 表單在上、我送出的回報在下,兩張都佔滿寬度。
+
+    為什麼釘版面:左右並排時表單只有 5/12 寬,標題與說明欄擠成窄條;
+    改回並排的人要先看到這條紅燈,知道這是使用者指定的版面。
+    """
+    dev_login(dev_client)
+    html = dev_client.get("/feedback/").text
+    assert "col-lg-5" not in html and "col-lg-7" not in html
+    form_at = html.index('id="report-form"')
+    list_at = html.index("我送出的回報")
+    assert form_at < list_at
+    # 兩張卡片各自在一個 col-12 裡(上下疊)
+    assert html.count('<div class="col-12">') == 2
+
+
+def test_help_says_my_tickets_is_below(client_no_db):
+    html = client_no_db.get("/feedback/help").text
+    assert "下方「我送出的回報」" in html
+    assert "右邊「我送出的回報」" not in html
