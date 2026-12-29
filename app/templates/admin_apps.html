@@ -2,7 +2,7 @@
 {% block title %}系統管理{% endblock %}
 {% block content %}
 <h1 class="h3 mb-2">系統管理</h1>
-<p class="text-secondary small">可回報的系統與各系統處理人。沒有指定處理人的系統,由平台管理員處理。處理人只能從<strong>登入過 AppPulse 的人</strong>裡挑。</p>
+<p class="text-secondary small">可回報的系統與各系統處理人。沒有指定處理人的系統,由平台管理員處理。「需要的群組」:一般使用者的回報表單只列他在群組裡的系統(空白 = 所有人;從系統連過來的照樣預選;處理人與管理員看全部;群組在登入當下讀)。處理人只能從<strong>登入過 AppPulse 的人</strong>裡挑。</p>
 {% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
 
 <datalist id="known-users">
@@ -13,7 +13,7 @@
 <div class="table-responsive">
 <table class="table align-middle small mb-0">
   <thead class="table-light">
-    <tr><th class="ps-3">代號</th><th>名稱 / 掛載路徑 / 排序 / 啟用</th><th>處理人</th></tr>
+    <tr><th class="ps-3">代號</th><th>名稱 / 掛載路徑 / 需要的群組 / 排序 / 啟用</th><th>處理人</th></tr>
   </thead>
   <tbody>
   {% for a in apps %}
@@ -22,9 +22,10 @@
       <td>
         <form method="post" action="{{ base }}/admin/apps/{{ a.slug }}" class="row g-1 align-items-center">
           <input type="hidden" name="csrf_token" value="{{ csrf_token(request) }}">
-          <div class="col-md-4"><input class="form-control form-control-sm" name="name_zh" value="{{ a.name_zh }}" maxlength="60" aria-label="{{ a.slug }} 名稱" required></div>
-          <div class="col-md-3"><input class="form-control form-control-sm font-monospace" name="base_path" value="{{ a.base_path }}" maxlength="80" aria-label="{{ a.slug }} 掛載路徑" required></div>
-          <div class="col-md-2"><input class="form-control form-control-sm" name="sort_order" value="{{ a.sort_order }}" inputmode="numeric" aria-label="{{ a.slug }} 排序"></div>
+          <div class="col-md-3"><input class="form-control form-control-sm" name="name_zh" value="{{ a.name_zh }}" maxlength="60" aria-label="{{ a.slug }} 名稱" required></div>
+          <div class="col-md-2"><input class="form-control form-control-sm font-monospace" name="base_path" value="{{ a.base_path }}" maxlength="80" aria-label="{{ a.slug }} 掛載路徑" required></div>
+          <div class="col-md-3"><input class="form-control form-control-sm font-monospace" name="required_group" value="{{ a.required_group or '' }}" maxlength="100" placeholder="(所有人)" aria-label="{{ a.slug }} 需要的群組"></div>
+          <div class="col-md-1"><input class="form-control form-control-sm" name="sort_order" value="{{ a.sort_order }}" inputmode="numeric" aria-label="{{ a.slug }} 排序"></div>
           <div class="col-md-1 form-check ms-2"><input class="form-check-input" type="checkbox" name="is_active" value="true" {% if a.is_active %}checked{% endif %} aria-label="{{ a.slug }} 啟用"></div>
           <div class="col-md-1"><button class="btn btn-outline-primary btn-sm">儲存</button></div>
         </form>
@@ -57,8 +58,9 @@
     <input type="hidden" name="csrf_token" value="{{ csrf_token(request) }}">
     <div class="col-md-2"><label class="form-label small" for="n-slug">代號</label><input class="form-control font-monospace" id="n-slug" name="slug" maxlength="40" placeholder="rfwo" required></div>
     <div class="col-md-3"><label class="form-label small" for="n-name">名稱</label><input class="form-control" id="n-name" name="name_zh" maxlength="60" required></div>
-    <div class="col-md-3"><label class="form-label small" for="n-path">掛載路徑</label><input class="form-control font-monospace" id="n-path" name="base_path" maxlength="80" placeholder="/rfwo/" required></div>
-    <div class="col-md-2"><label class="form-label small" for="n-order">排序</label><input class="form-control" id="n-order" name="sort_order" value="100" inputmode="numeric"></div>
+    <div class="col-md-2"><label class="form-label small" for="n-path">掛載路徑</label><input class="form-control font-monospace" id="n-path" name="base_path" maxlength="80" placeholder="/rfwo/" required></div>
+    <div class="col-md-2"><label class="form-label small" for="n-group">需要的群組</label><input class="form-control font-monospace" id="n-group" name="required_group" maxlength="100" placeholder="/svc/rfwo"></div>
+    <div class="col-md-1"><label class="form-label small" for="n-order">排序</label><input class="form-control" id="n-order" name="sort_order" value="100" inputmode="numeric"></div>
     <div class="col-md-2"><button class="btn btn-primary w-100">新增</button></div>
   </form>
 </div></div>

@@ -58,6 +58,9 @@ class App(Base):
     base_path: Mapped[str] = mapped_column(String(80))
     sort_order: Mapped[int] = mapped_column(Integer, default=100)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    # UI-4:回報表單的下拉選單只給這個群組的人看(None = 所有人)。🔴 顯示用過濾,不是授權:
+    # 送出時不檢查 —— 回報某系統的問題不需要那個系統的權限
+    required_group: Mapped[str | None] = mapped_column(String(100), nullable=True)
 
     handlers: Mapped[list["AppHandler"]] = relationship(order_by="AppHandler.created_at")
 

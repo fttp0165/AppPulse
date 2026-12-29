@@ -173,3 +173,12 @@ def test_confirm_dialog_and_hooks_present(alice):
     assert re.search(r'<form[^>]*data-confirm="reply"', _details(html, code))
     assert "/feedback/static/js/my-tickets.js" in html
     assert alice.get("/feedback/static/js/my-tickets.js").status_code == 200
+
+
+def test_tabs_row_has_no_vertical_scrollbar(alice):
+    """UI-3:overflow-x:auto 會連帶讓 overflow-y 變 auto,nav-link 的 -1px 下邊界讓 Windows 畫出 ▲▼。"""
+    _submit(alice, app="rfwo", title="工單一")
+    html = alice.get("/feedback/").text
+    assert re.search(r'<ul class="[^"]*\bnav-tabs\b[^"]*\bmine-tabs\b', html)
+    css = alice.get("/feedback/static/app.css").text
+    assert re.search(r"\.mine-tabs\s*\{[^}]*overflow-y:\s*hidden", css)
