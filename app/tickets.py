@@ -40,6 +40,21 @@ def active_apps(db: DBSession) -> list[App]:
     return list(db.scalars(select(App).where(App.is_active).order_by(App.sort_order, App.slug)))
 
 
+def reportable_apps(db: DBSession, user: User, keep: str | None = None) -> list[App]:
+    """回報表單下拉選單要列的系統(UI-4)。
+
+    - 管理員、處理人:全部(他們要能替別人轉單、也要看得到所有系統)。
+    - 其他人:不設群組的系統 + 自己 token groups 裡有那個群組的系統。
+    - keep:從某系統連過來(?app=)或送出失敗回到表單時已選的系統,一律保留 ——
+      人都從那個系統點過來了,不能因為群組資料不齊就讓他回報不了。
+    """
+    apps = active_apps(db)
+    if user.is_admin or user.is_handler:
+        return apps
+    groups = set(user.groups)
+    return [a for a in apps if a.required_group is None or a.required_group in groups or a.slug == keep]
+
+
 def normalize_source(public_url: str, app: App, value: str | None) -> str | None:
     """來源網址:只收本站、且路徑在該系統底下的網址,其餘丟掉。
 

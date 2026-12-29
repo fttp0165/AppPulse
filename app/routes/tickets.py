@@ -41,7 +41,6 @@ def _home(
 
     sys = 目前的分頁(系統 slug);不在我的分頁裡就當「全部」。open_code = 要預先展開的那一筆(回覆後回來時用)。
     """
-    apps = tickets.active_apps(db)
     form = form or {
         "app": app_slug or "",
         "kind": "bug",
@@ -49,6 +48,7 @@ def _home(
         "body_html": "",
         "source_url": source or "",
     }
+    apps = tickets.reportable_apps(db, user, keep=form.get("app") or None)
     rows = tickets.my_tickets(db, user)
     tabs = tickets.tabs_for(rows)
     if sys not in {t.slug for t in tabs}:

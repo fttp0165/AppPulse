@@ -142,7 +142,8 @@ def test_handler_sees_all(db_url, make_dev_client):
     with eng.begin() as conn:
         conn.execute(
             text(
-                "INSERT INTO app_handlers (app_slug, user_sub, created_by_sub) VALUES ('rfwo', 'hank', 'root')"
+                "INSERT INTO app_handlers (app_slug, user_sub, created_by_sub) "
+                "VALUES ('rfwo', 'hank', 'root')"
             )
         )
     eng.dispose()

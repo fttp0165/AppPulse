@@ -24,6 +24,9 @@ SLUG_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,39}$")
 PATH_RE = re.compile(r"^/([A-Za-z0-9._-]+/)*$")
 NAME_MAX = 60
 PATH_MAX = 80
+# UI-4:Keycloak 群組完整路徑(/svc/rfwo)。只收英數、底線、連字號、點與斜線:它會被放回頁面的 value 屬性
+GROUP_RE = re.compile(r"^(/[A-Za-z0-9._-]+)+$")
+GROUP_MAX = 100
 
 
 def _page(request, db, user, status=200, **extra):
@@ -36,8 +39,12 @@ def _page(request, db, user, status=200, **extra):
     return _render(request, "admin_apps.html", status, user=user, apps=apps, known=known, **extra)
 
 
-def _validate(name_zh: str, base_path: str, sort_order: str) -> tuple[dict, str | None]:
-    name_zh, base_path = name_zh.strip(), base_path.strip()
+def _validate(
+    name_zh: str, base_path: str, sort_order: str, required_group: str = ""
+) -> tuple[dict, str | None]:
+    name_zh, base_path, group = name_zh.strip(), base_path.strip(), required_group.strip()
+    if group and (len(group) > GROUP_MAX or not GROUP_RE.fullmatch(group)):
+        return {}, "需要的群組要寫完整路徑,例如 /svc/rfwo(空白 = 所有人都看得到)"
     if not name_zh or len(name_zh) > NAME_MAX:
         return {}, f"系統名稱必填,最多 {NAME_MAX} 字"
     if len(base_path) > PATH_MAX or not PATH_RE.fullmatch(base_path):
@@ -46,7 +53,12 @@ def _validate(name_zh: str, base_path: str, sort_order: str) -> tuple[dict, str 
         order = int(sort_order)
     except ValueError:
         return {}, "排序要填數字"
-    return {"name_zh": name_zh, "base_path": base_path, "sort_order": order}, None
+    return {
+        "name_zh": name_zh,
+        "base_path": base_path,
+        "sort_order": order,
+        "required_group": group or None,
+    }, None
 
 
 @router.get("/apps", response_class=HTMLResponse)
@@ -61,11 +73,12 @@ def create_app(
     name_zh: str = Form(""),
     base_path: str = Form(""),
     sort_order: str = Form("100"),
+    required_group: str = Form(""),
     user: User = Depends(require_admin),
     db: DBSession = Depends(get_db),
 ):
     slug = slug.strip()
-    values, error = _validate(name_zh, base_path, sort_order)
+    values, error = _validate(name_zh, base_path, sort_order, required_group)
     if not SLUG_RE.fullmatch(slug):
         error = "代號只能用小寫英文、數字、連字號,最多 40 字"
     elif error is None and db.get(App, slug) is not None:
@@ -86,13 +99,14 @@ def update_app(
     base_path: str = Form(""),
     sort_order: str = Form("100"),
     is_active: bool = Form(False),  # 沒勾 = 停用。停用只是不出現在下拉選單,舊回報照常可看可處理
+    required_group: str = Form(""),
     user: User = Depends(require_admin),
     db: DBSession = Depends(get_db),
 ):
     app_row = db.get(App, slug)
     if app_row is None:
         raise HTTPException(status_code=404, detail="找不到這個系統")
-    values, error = _validate(name_zh, base_path, sort_order)
+    values, error = _validate(name_zh, base_path, sort_order, required_group)
     if error:
         return _page(request, db, user, 400, error=error)
     values["is_active"] = is_active

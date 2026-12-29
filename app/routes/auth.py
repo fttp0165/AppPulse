@@ -132,6 +132,7 @@ async def dev_login(
     sub: str = Form(...),
     name: str = Form(...),
     admin: bool = Form(False),
+    groups: str = Form(""),  # UI-4:一行一個群組路徑,模擬 token 的 groups(只有開發模式有這一頁)
     next: str = Form(""),
 ):
     settings = request.app.state.settings
@@ -146,7 +147,8 @@ async def dev_login(
         "name": name.strip()[:100] or sub,
         "email": None,
         "username": sub.strip()[:64],
-        "groups": [settings.admin_group] if admin else [],
+        "groups": ([settings.admin_group] if admin else [])
+        + [g.strip()[:100] for g in groups.splitlines() if g.strip()][:50],
     }
     people.record_login(request.app.state.engine, session["user"])
     return RedirectResponse(safe_next(request, next), status_code=303)
