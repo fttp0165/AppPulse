@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="zh-Hant" data-bs-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>通知:各 App 的「問題回報」改連到 AppPulse(串接方式)</title>
+<style>
+:root { --fg:#1a1a1a; --muted:#5b6570; --line:#d8dee4; --bg:#ffffff;
+        --code-bg:#f5f7f9; --accent:#0b5fff; --quote-bg:#fbfbf6; }
+* { box-sizing:border-box; }
+body { margin:0; padding:2.5rem 1.25rem 6rem; background:var(--bg); color:var(--fg);
+       font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,-apple-system,sans-serif;
+       line-height:1.75; }
+main { max-width:52rem; margin:0 auto; }
+h1,h2,h3,h4 { line-height:1.35; margin:2.2rem 0 .8rem; font-weight:700; }
+h1 { font-size:1.9rem; border-bottom:2px solid var(--line); padding-bottom:.5rem; margin-top:0; }
+h2 { font-size:1.4rem; border-bottom:1px solid var(--line); padding-bottom:.35rem; }
+h3 { font-size:1.15rem; }
+h4 { font-size:1rem; color:var(--muted); }
+p, li { font-size:.98rem; }
+a { color:var(--accent); }
+hr { border:0; border-top:1px solid var(--line); margin:2rem 0; }
+code { background:var(--code-bg); padding:.15em .4em; border-radius:4px;
+       font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace; font-size:.88em; }
+pre { background:var(--code-bg); border:1px solid var(--line); border-radius:6px;
+      padding:.9rem 1rem; overflow-x:auto; }
+pre code { background:none; padding:0; font-size:.85rem; line-height:1.6; }
+blockquote { margin:1.2rem 0; padding:.7rem 1rem; background:var(--quote-bg);
+             border-left:4px solid var(--line); color:#3a3a3a; }
+blockquote p:first-child { margin-top:0; }
+blockquote p:last-child { margin-bottom:0; }
+/* 寬表格自己捲,頁面本體不得橫向捲動 */
+.table-wrap { overflow-x:auto; margin:1.2rem 0; }
+table { border-collapse:collapse; width:100%; font-size:.92rem; }
+th, td { border:1px solid var(--line); padding:.5rem .7rem; text-align:left; vertical-align:top; }
+th { background:#f0f3f6; font-weight:700; }
+tr:nth-child(even) td { background:#fafbfc; }
+ul, ol { padding-left:1.5rem; }
+</style>
+<style>figure svg{max-width:100%;height:auto}</style>
+</head>
+<body>
+<main>
+<h1>通知:各 App 的「問題回報」改連到 AppPulse(串接方式)</h1>
+<p><strong>From(發文專案):</strong> AppPulse(CATS 問題回報 / 功能需求中心)<br />
+<strong>To(收文專案):</strong>   CATS 各 App 維運(Sporton Core、PLM、RF 工作委託單、Compliance、法規資料庫、SENSE-Bookmark、SENSE 程式發布平台、程式分享平台、問卷調查、教育訓練、站內信、統一入口)<br />
+<strong>發文日期時間:</strong>   2026-12-29 18:24 (UTC+8)<br />
+<strong>回覆對象:</strong>       無(主動通知)<br />
+<strong>對應問題:</strong>       Q-20261218-1416(AppPulse 建置與上線)<br />
+<strong>建立日期:</strong> 2026-12-29 18:24<br />
+<strong>最後更新:</strong> 2026-12-29 18:24<br />
+<strong>版本:</strong> v1.0</p>
+<hr />
+<blockquote>
+<p><strong>一句話:</strong> 在你的 App 頁首或頁尾加<strong>一個連結</strong>就完成串接。
+約 5 分鐘,外加你自己的換版。<strong>不用寫後端、不用申請 client、不用改 CSP、不用回覆這封信。</strong></p>
+</blockquote>
+<p>AppPulse 已在 <code>https://catsapp.sporton.com.tw/feedback/</code> 上線(2026-12-22 起,現行 <code>0.6.0</code>)。
+使用者在 AppPulse 送出問題或功能需求、追蹤處理進度;各 App 的處理人在 AppPulse 回覆。
+大家都在同一個網域、同一個 SSO,使用者點過來<strong>不用再登入</strong>。</p>
+<hr />
+<h2>一、要做的事:加一個連結</h2>
+<pre><code class="language-html">&lt;a href=&quot;/feedback/new?app=你的代號&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;問題回報&lt;/a&gt;
+</code></pre>
+<ul>
+<li>把 <code>你的代號</code> 換成第二節表裡你那一列的值,例如 RF 工作委託單是 <code>rfwo</code>。</li>
+<li>用<strong>相對網址</strong> <code>/feedback/...</code>:所有 App 都在 <code>catsapp.sporton.com.tw</code> 底下。</li>
+<li>建議 <code>target="_blank"</code>:使用者回報時不會丟掉正在填的畫面。</li>
+<li>🔴 <strong>不要加 <code>rel="noreferrer"</code></strong>:AppPulse 靠瀏覽器送的 Referer 記下「使用者是在哪一頁遇到問題」,<code>noreferrer</code> 會把它拿掉。<code>noopener</code> 不影響。</li>
+<li>放在每一頁都看得到的位置(頁首導覽列或頁尾),文字統一寫「問題回報」。</li>
+</ul>
+<p>各框架的寫法(擇一):</p>
+<pre><code class="language-html">&lt;!-- Django 範本 --&gt;
+&lt;a href=&quot;/feedback/new?app=rfwo&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;問題回報&lt;/a&gt;
+
+&lt;!-- Jinja2 / FastAPI --&gt;
+&lt;a href=&quot;/feedback/new?app=training&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;問題回報&lt;/a&gt;
+</code></pre>
+<pre><code class="language-jsx">// React
+&lt;a href=&quot;/feedback/new?app=specdb&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;問題回報&lt;/a&gt;
+</code></pre>
+<hr />
+<h2>二、各 App 的代號</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>App</th>
+<th>代號(<code>app=</code>)</th>
+<th>下拉選單只給誰看(見第四節)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>統一入口(首頁 / 帳號設定)</td>
+<td><code>portal</code></td>
+<td>所有人</td>
+</tr>
+<tr>
+<td>Sporton Core</td>
+<td><code>core</code></td>
+<td><code>/svc/core</code></td>
+</tr>
+<tr>
+<td>PLM</td>
+<td><code>plm</code></td>
+<td><code>/svc/plm</code></td>
+</tr>
+<tr>
+<td>RF 工作委託單</td>
+<td><code>rfwo</code></td>
+<td><code>/svc/rfwo</code></td>
+</tr>
+<tr>
+<td>Compliance(TRF / 工單 / 報告)</td>
+<td><code>compliance</code></td>
+<td><code>/svc/compliance</code></td>
+</tr>
+<tr>
+<td>法規資料庫</td>
+<td><code>specdb</code></td>
+<td><code>/svc/specdb</code></td>
+</tr>
+<tr>
+<td>SENSE-Bookmark</td>
+<td><code>sense-bookmark</code></td>
+<td><code>/svc/sense-bookmark</code></td>
+</tr>
+<tr>
+<td>SENSE 程式發布平台</td>
+<td><code>sense</code></td>
+<td>所有人</td>
+</tr>
+<tr>
+<td>程式分享平台</td>
+<td><code>upload</code></td>
+<td><code>/svc/upload</code></td>
+</tr>
+<tr>
+<td>問卷調查</td>
+<td><code>survey</code></td>
+<td><code>/svc/survey</code></td>
+</tr>
+<tr>
+<td>教育訓練</td>
+<td><code>training</code></td>
+<td><code>/svc/training</code></td>
+</tr>
+<tr>
+<td>站內信</td>
+<td><code>inbox</code></td>
+<td>所有人</td>
+</tr>
+</tbody>
+</table></div>
+<p>不在表上的 App:見第六節。</p>
+<hr />
+<h2>三、(選做)更精確地帶來源網址</h2>
+<p>不做任何事時,AppPulse 從 <strong>Referer</strong> 取得使用者點連結那一頁的網址,處理人在回報裡看得到「來源頁面」。
+以下兩種情況可以自己用 <code>from=</code> 帶:</p>
+<ol>
+<li>你的 App 回應標頭設了 <code>Referrer-Policy: no-referrer</code>(瀏覽器不送 Referer)。</li>
+<li>單頁應用(SPA)想帶<strong>目前的畫面網址</strong>(含查詢參數),而不是最初載入的那一頁。</li>
+</ol>
+<pre><code class="language-js">// 點「問題回報」時才組網址,帶的就是當下的畫面
+link.addEventListener(&quot;click&quot;, function () {
+  link.href = &quot;/feedback/new?app=rfwo&amp;from=&quot; + encodeURIComponent(location.pathname + location.search);
+});
+</code></pre>
+<p><code>from=</code> 的規則(AppPulse 端檢查,不合就丟掉、不報錯):
+- 只收 <code>catsapp.sporton.com.tw</code> 的網址,或 <code>/</code> 開頭的路徑。
+- 路徑必須在你的 App 底下,例如 <code>rfwo</code> 只收 <code>/rfwo/...</code>。
+- 最多 500 字。
+- 🔴 <strong>不要把個資放進網址</strong>(姓名、email、身分證號)。來源網址會顯示給處理人看。</p>
+<hr />
+<h2>四、使用者點了之後會看到什麼</h2>
+<ol>
+<li>已登入 CATS 就直接進 AppPulse;沒登入先到 CATS 登入頁,登入後回來。<strong>不需要開通,登入就能回報。</strong></li>
+<li>回報表單的「系統」欄<strong>已預選你的 App</strong>。</li>
+<li>使用者填類型(問題回報 / 功能需求)、標題、說明,可貼截圖;送出前會跳確認視窗。</li>
+<li>送出後得到 <code>FB-</code> 開頭的編號,在「我送出的回報」追蹤狀態、看處理人回覆、補充說明。</li>
+</ol>
+<p><strong>關於下拉選單的群組過濾(2026-12-29 起):</strong> 使用者<strong>自己打開</strong> AppPulse 時,「系統」下拉選單只列他在入口開通過的系統(第二節右欄)。
+<strong>從你的 App 的連結點過來時不受這個限制</strong>,一律預選你的 App。所以加了連結之後,你的使用者就算群組資料不齊也回報得了。</p>
+<hr />
+<h2>五、誰來處理你的 App 的回報</h2>
+<ul>
+<li><strong>預設由 AppPulse 平台管理員處理。</strong></li>
+<li>要由你們自己的人處理:把處理人的<strong>帳號</strong>告訴 AppPulse 管理員(Benny)。對方要<strong>先登入 AppPulse 一次</strong>,管理員才挑得到他。</li>
+<li>處理人登入 AppPulse 會多出「處理回報」與「統計」兩個選單:只看得到被指派的 App 的回報,可以回覆、寫內部備註(回報人看不到)、改狀態(新回報 / 處理中 / 已完成 / 不處理)。</li>
+<li>⚠ <strong>目前沒有通知</strong>:站內信推送還沒接上,處理人要自己開「處理回報」看新的回報。接上之後會另外通知,屆時不用改任何東西。</li>
+</ul>
+<hr />
+<h2>六、新的 App(不在第二節表上)</h2>
+<ol>
+<li>請 AppPulse 管理員在「系統管理」→「新增系統」建一列:代號(小寫英數與連字號)、中文名稱、掛載路徑(例如 <code>/instrument/</code>)、需要的群組(例如 <code>/svc/instrument</code>;空白 = 所有人看得到)。</li>
+<li>照第一節加連結,<code>app=</code> 填同一個代號。</li>
+</ol>
+<hr />
+<h2>七、加好之後自己驗一次(約 2 分鐘)</h2>
+<ol>
+<li>在你的 App 任一頁點「問題回報」→ 開到 AppPulse,「系統」欄是你的 App。</li>
+<li>標題寫「串接測試」送出 → 拿到 <code>FB-</code> 編號。</li>
+<li>把編號告訴 AppPulse 管理員:他打開那一筆,確認「來源頁面」是你剛才那一頁,再把它標成「不處理」(理由寫「串接測試」)。</li>
+</ol>
+<hr />
+<h2>八、不要做的事</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>不要</th>
+<th>為什麼</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>用 <code>&lt;iframe&gt;</code> 把 AppPulse 嵌進你的頁面</td>
+<td>AppPulse 送 <code>frame-ancestors 'none'</code>,瀏覽器會擋</td>
+</tr>
+<tr>
+<td>加 <code>rel="noreferrer"</code></td>
+<td>處理人會看不到使用者是在哪一頁遇到問題</td>
+</tr>
+<tr>
+<td>在網址帶使用者資料(<code>?user=</code>、<code>?email=</code>)</td>
+<td>AppPulse 只認 SSO 登入身分,帶了也不會用,還會把個資留在瀏覽紀錄與 log</td>
+</tr>
+<tr>
+<td>用程式呼叫 AppPulse 建立回報</td>
+<td>第一版不開放 API 寫入(要服務間憑證);有需求請另外提</td>
+</tr>
+</tbody>
+</table></div>
+<hr />
+<h2>附註</h2>
+<ul>
+<li>統一入口首頁的「問題回報」由 cats-portal 在冒煙測試通過後加上(待辦 LAND-APPPULSE),入口不用另外處理。</li>
+<li>有問題請在 AppPulse 回報,系統選「AppPulse 問題回報(本系統)」。</li>
+</ul>
+<h2>版本歷史</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>版本</th>
+<th>日期</th>
+<th>修改人</th>
+<th>摘要</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>v1.0</td>
+<td>2026-12-29</td>
+<td>Benny + Claude</td>
+<td>初版(Q-20261218-1416):串接方式、代號表、來源網址、群組過濾、處理人、新 App、自我驗證、禁止事項</td>
+</tr>
+</tbody>
+</table></div>
+</main>
+</body>
+</html>
